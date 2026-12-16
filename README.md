@@ -85,7 +85,14 @@ src/
   styles/     CSS（light-dark() でライトとダークを切り替え）
 tests/        データの整合性と検索のテスト
 tools/        ピンデータの生成スクリプト
-public/       _headers、404 ページ、配色の初期化スクリプト
+public/       _headers、404 ページ、配色の初期化スクリプト、第三者のライセンス表示
 ```
+
+## ライセンス
+
+このリポジトリのコードは MIT License です（`LICENSE`）。ただし、次のものは元のライセンスに従います。全文は `public/third-party-notices.txt` にあり、公開したページからも開けます。
+
+- `src/data/mcu.generated.ts` の元データ（STM32_open_pin_data）: BSD 3-Clause License
+- フォント（Barlow Semi Condensed、BIZ UDPGothic）: SIL Open Font License 1.1
 
 STMicroelectronics とは関係のない非公式のツールです。STM32 と Nucleo は STMicroelectronics の商標です。

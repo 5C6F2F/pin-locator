@@ -837,6 +837,15 @@ body {
   margin: 0 0 4px;
 }
 
+.colophon a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.colophon a:hover {
+  color: var(--accent);
+}
+
 /* ---------- 基板（SVG） ---------- */
 
 .pcb {

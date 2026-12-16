@@ -172,6 +172,9 @@ def render(pins: list[McuPin]) -> str:
         f"//   {MCU_PATH}\n"
         f"//   {GPIO_PATH}\n"
         "// af が null の機能は AF レジスタを使わない機能（ADC 入力、DAC 出力、発振子など）です。\n"
+        "//\n"
+        "// 元のデータ: Copyright (c) 2020, STMicroelectronics. BSD 3-Clause License.\n"
+        "// ライセンスの全文は public/third-party-notices.txt にあります。\n"
         "\n"
         'import type { McuPinSource } from "./types";\n'
         "\n"

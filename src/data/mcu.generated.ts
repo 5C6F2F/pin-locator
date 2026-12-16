@@ -3,6 +3,9 @@
 //   mcu/STM32F446R(C-E)Tx.xml
 //   mcu/IP/GPIO-STM32F446_gpio_v1_0_Modes.xml
 // af が null の機能は AF レジスタを使わない機能（ADC 入力、DAC 出力、発振子など）です。
+//
+// 元のデータ: Copyright (c) 2020, STMicroelectronics. BSD 3-Clause License.
+// ライセンスの全文は public/third-party-notices.txt にあります。
 
 import type { McuPinSource } from "./types";
 
