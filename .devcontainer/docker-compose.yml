@@ -1,0 +1,17 @@
+services:
+  nucleo-f446re-pin-locator:
+    tty: true
+    build:
+      dockerfile: ./Dockerfile
+      context: .
+    volumes:
+      - type: bind
+        source: ../
+        target: /nucleo-f446re-pin-locator
+      - type: bind
+        source: ~/.ssh
+        target: /home/node/.ssh
+    ports:
+      - "5173:5173" # vite dev
+      - "8787:8787" # wrangler dev
+    command: [ "bash" ]

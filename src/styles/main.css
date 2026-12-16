@@ -1,0 +1,1251 @@
+/*
+ * 配色の考え方
+ * ライト: Nucleo-64 と同じ白いソルダーレジストに黒いシルク。
+ * ダーク: 黒いソルダーレジストに白いシルク。
+ * 操作の色は B1 USER ボタンの青。ピンは金めっきの色。
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --font-ja: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+  --font-tech: "Barlow Semi Condensed", "BIZ UDPGothic", "Arial Narrow", system-ui, sans-serif;
+
+  --mat: light-dark(#d3dad6, #181d1b);
+  --mat-dot: light-dark(#bec6c1, #29302d);
+  --panel: light-dark(#f7f8f7, #111514);
+  --rule: light-dark(#b9c2bd, #3a4440);
+  --ink: light-dark(#0b0d0c, #f2f5f3);
+  --ink-2: light-dark(#363e3b, #c3ccc8);
+  --ink-3: light-dark(#59625e, #98a39e);
+
+  --mask: light-dark(#fbfcfb, #0f1312);
+  --mask-edge: light-dark(#9aa49f, #46504c);
+  --silk: light-dark(#1a1e1d, #e8ece9);
+  --header: light-dark(#262928, #2d3230);
+  --gold: light-dark(#c39a3d, #d2ad5a);
+  --gold-hi: light-dark(#e6c97f, #f2d891);
+  --hole: light-dark(#0c0e0d, #050606);
+  --metal: light-dark(#b9bfc3, #8f979c);
+  --metal-dark: light-dark(#6f767b, #5b6267);
+  --epoxy: light-dark(#2a2d2f, #24282a);
+
+  --accent: light-dark(#1d5ed8, #79a3ff);
+  --accent-ink: light-dark(#ffffff, #0a1430);
+  --accent-soft: light-dark(#dfe8fb, #1b2744);
+  --power: light-dark(#b02a22, #ff8f86);
+  --caution: light-dark(#8a5300, #f0c46a);
+  --caution-soft: light-dark(#fbf0d9, #2d2614);
+
+  --cat-pwm: light-dark(#c0410e, #ff9a5c);
+  --cat-timer: light-dark(#9a5b2b, #d9a27a);
+  --cat-uart: light-dark(#0b7468, #4fd6c3);
+  --cat-spi: light-dark(#6a2fd1, #b79bff);
+  --cat-i2c: light-dark(#a8175f, #ff85c6);
+  --cat-can: light-dark(#b42318, #ff8077);
+  --cat-adc: light-dark(#2d7a32, #7bd884);
+  --cat-dac: light-dark(#5f7a12, #c2dd6a);
+  --cat-usb: light-dark(#0b5e8c, #67c5f5);
+  --cat-system: light-dark(#57534e, #b9b4ae);
+  --cat-other: light-dark(#6b6f73, #a3a8ad);
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-ja);
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ink);
+  background: var(--panel);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 上部 ---------- */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.title-board {
+  font-family: var(--font-tech);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.title-tool {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.segmented {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented legend {
+  float: left;
+  margin-right: 8px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.segmented label {
+  position: relative;
+  cursor: pointer;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.segmented span {
+  display: block;
+  padding: 3px 10px;
+  border: 1px solid var(--rule);
+  font-size: 13px;
+  color: var(--ink-2);
+  background: transparent;
+}
+
+.segmented label:first-of-type span {
+  border-radius: var(--radius-s) 0 0 var(--radius-s);
+}
+
+.segmented label:last-of-type span {
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+
+.segmented label + label span {
+  border-left-width: 0;
+}
+
+.segmented input:checked + span {
+  color: var(--panel);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 全体の配置 ---------- */
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  min-height: 600px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(440px, 32vw, 600px);
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  overflow: auto;
+  background-color: var(--mat);
+  background-image: radial-gradient(var(--mat-dot) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  padding: 12px 16px;
+}
+
+.board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 900px;
+  min-height: 526px;
+  user-select: none;
+}
+
+/*
+ * 検索欄は固定し、検索結果と詳細は 2:3 の枠に分けて、それぞれの中でスクロールする。
+ * 入力や選択で枠の大きさが変わると目が迷うので、件数や選択の有無で比率を変えない。
+ */
+.panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 2fr) minmax(0, 3fr);
+  overflow: hidden;
+  border-left: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.finder {
+  display: contents;
+}
+
+.search-form {
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.detail-scroll {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 1.5px solid var(--ink);
+}
+
+/* ---------- 検索 ---------- */
+
+/* 入力欄の見本の文で用途が分かるので、見出しは読み上げにだけ残す */
+.search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.search-field {
+  position: relative;
+}
+
+.search-field input {
+  width: 100%;
+  padding: 9px 44px 9px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-m);
+  background: var(--mask);
+  font-family: var(--font-tech);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.search-field input::placeholder {
+  font-family: var(--font-ja);
+  font-size: 15px;
+  color: var(--ink-3);
+}
+
+.search-field input:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--accent) 45%, transparent);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+.search-key {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  translate: 0 -50%;
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  font-family: var(--font-tech);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.search-field input:focus ~ .search-key,
+.search-field input:not(:placeholder-shown) ~ .search-key {
+  display: none;
+}
+
+/* ブラウザ標準の消去ボタンは位置を決められないので、自前のボタンに替える */
+.search-field input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+
+.search-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.search-clear svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.search-field input:placeholder-shown ~ .search-clear {
+  display: none;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.filter,
+.query-chip {
+  padding: 2px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--font-tech);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.filter:hover,
+.query-chip:hover {
+  border-color: var(--ink-2);
+  color: var(--ink);
+}
+
+.filter[aria-pressed="true"] {
+  color: var(--panel);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+/* ---------- 検索結果 ---------- */
+
+.results-wrap {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 20px 12px;
+}
+
+.results p {
+  margin: 0 0 8px;
+}
+
+.results.is-empty p {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.muted {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.results .result-count {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.result-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+/* ピン名で当たった結果は、名前・別名・場所の 3 列のタイルを 2 列に並べる */
+.result-list.is-targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 4px 6px;
+}
+
+.result-list.is-targets .result-connector,
+.result-tile.is-wide {
+  grid-column: 1 / -1;
+}
+
+.result-target {
+  display: grid;
+  grid-template-columns: minmax(3.3em, max-content) minmax(2.4em, max-content) 1fr;
+  align-items: baseline;
+  gap: 0 6px;
+  width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--mask);
+  font-family: var(--font-tech);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.result-target:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.result-target.is-selected {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.result-name {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.result-aka,
+.result-where {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.result-where {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 7px;
+  font-weight: 500;
+}
+
+.loc {
+  white-space: nowrap;
+}
+
+.result-target.is-selected .result-aka,
+.result-target.is-selected .result-where {
+  color: inherit;
+}
+
+.is-wide .result-where {
+  justify-content: flex-start;
+}
+
+.result-connector {
+  padding: 6px 8px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.result-signal {
+  display: grid;
+  grid-template-columns: 8.6em 1fr;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 3px 0;
+  border-top: 1px solid var(--rule);
+  line-height: 1.3;
+}
+
+.result-signal:first-child {
+  border-top: 0;
+}
+
+.signal-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-tech);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.signal-pins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.signal-pin,
+.fn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 0 7px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--mask);
+  font-family: var(--font-tech);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signal-pin:hover,
+.fn:hover {
+  border-color: var(--accent);
+}
+
+.signal-pin.is-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.af {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.signal-pin.is-selected .af {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.cat-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--cat);
+  flex: none;
+}
+
+.cat-pwm { --cat: var(--cat-pwm); }
+.cat-timer { --cat: var(--cat-timer); }
+.cat-uart { --cat: var(--cat-uart); }
+.cat-spi { --cat: var(--cat-spi); }
+.cat-i2c { --cat: var(--cat-i2c); }
+.cat-can { --cat: var(--cat-can); }
+.cat-adc { --cat: var(--cat-adc); }
+.cat-dac { --cat: var(--cat-dac); }
+.cat-usb { --cat: var(--cat-usb); }
+.cat-system { --cat: var(--cat-system); }
+.cat-other { --cat: var(--cat-other); }
+
+/* ---------- 詳細 ---------- */
+
+.detail-wrap {
+  flex: 1 0 auto;
+  padding: 12px 20px 8px;
+}
+
+.detail.is-empty {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.detail.is-empty .hint-title {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.hints {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 5px 14px;
+  margin: 0;
+}
+
+.hints dt {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.hints dd {
+  margin: 0;
+}
+
+.hints kbd {
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--mask);
+  font-family: var(--font-tech);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* スクロールしても、どのピンの詳細かが見えるように名前の帯を上に留める */
+.detail-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin: -12px -20px 4px;
+  padding: 10px 20px 7px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.detail-name {
+  margin: 0;
+  font-family: var(--font-tech);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.badge {
+  padding: 1px 8px;
+  border-radius: var(--radius-s);
+  font-family: var(--font-tech);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.badge.is-arduino {
+  border: 1.5px solid var(--ink);
+}
+
+.detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 0 12px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.detail-meta > span + span {
+  padding-left: 12px;
+  border-left: 1px solid var(--rule);
+}
+
+.detail-io.is-tta {
+  color: var(--power);
+  font-weight: 700;
+}
+
+.detail-section {
+  margin-top: 12px;
+}
+
+.detail-section h3 {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.where {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.where th,
+.where td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.where thead th {
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.where .num {
+  font-family: var(--font-tech);
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.where thead .num {
+  font-family: var(--font-ja);
+  font-size: 13px;
+}
+
+.where td.is-active {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.where thead th.is-active {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.where tr.is-open td,
+.where tr.is-open th {
+  color: var(--ink-3);
+}
+
+.reveal {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-tech);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.reveal:hover {
+  text-decoration-color: var(--accent);
+}
+
+.open-note {
+  display: block;
+  font-size: 13px;
+  color: var(--caution);
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  margin-bottom: 4px;
+  padding: 4px 10px;
+  border-left: 3px solid var(--rule);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.note.is-caution {
+  border-left-color: var(--caution);
+  background: var(--caution-soft);
+}
+
+.functions {
+  display: grid;
+  grid-template-columns: 5.8em 1fr;
+  gap: 4px 8px;
+  margin: 0;
+}
+
+.functions dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 1px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.functions dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+}
+
+.fn {
+  border-left: 3px solid var(--cat);
+}
+
+.colophon {
+  padding: 10px 20px 14px;
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.colophon p {
+  margin: 0 0 4px;
+}
+
+/* ---------- 基板（SVG） ---------- */
+
+.pcb {
+  fill: var(--mask);
+  stroke: var(--mask-edge);
+  stroke-width: 0.3;
+}
+
+.bite {
+  fill: var(--mat);
+}
+
+.usb {
+  fill: var(--metal);
+}
+
+.usb-mouth {
+  fill: var(--metal-dark);
+}
+
+.chip-body {
+  fill: var(--epoxy);
+}
+
+.lead {
+  fill: var(--metal);
+}
+
+.chip-dot {
+  fill: #50565a;
+}
+
+.chip-text {
+  font-family: var(--font-tech);
+  font-size: 1.35px;
+  font-weight: 500;
+  fill: #a3a9ad;
+}
+
+.button {
+  cursor: pointer;
+}
+
+.button-ring {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 0.35;
+}
+
+.button:hover .button-ring {
+  fill: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+
+.button.is-selected .button-ring {
+  fill: color-mix(in oklab, var(--accent) 22%, transparent);
+  stroke: var(--accent);
+}
+
+.button-body {
+  fill: var(--metal);
+}
+
+.button-cap.is-user {
+  fill: #1d5ed8;
+}
+
+.button-cap.is-reset {
+  fill: #1c1e1f;
+}
+
+.silk {
+  font-family: var(--font-tech);
+  font-size: 1.9px;
+  font-weight: 600;
+  fill: var(--silk);
+}
+
+.silk-small {
+  font-size: 1.5px;
+}
+
+.silk-connector {
+  font-size: 1.8px;
+}
+
+.silk-arduino {
+  font-size: 1.75px;
+}
+
+.silk-watermark {
+  font-family: var(--font-ja);
+  font-size: 7px;
+  font-weight: 700;
+  opacity: 0.1;
+}
+
+.header {
+  fill: var(--header);
+}
+
+.header-footprint {
+  fill: none;
+  stroke: var(--silk);
+  stroke-width: 0.15;
+  opacity: 0.7;
+}
+
+.pin {
+  fill: var(--gold);
+}
+
+.pad {
+  fill: var(--gold);
+  opacity: 0.55;
+}
+
+.socket {
+  fill: var(--hole);
+}
+
+.solder {
+  fill: var(--metal);
+}
+
+.pin-halo {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.pin-hitbox {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.pin-site:hover .pin-halo {
+  fill: color-mix(in oklab, var(--accent) 18%, transparent);
+}
+
+.has-marks .pin-site:not(.is-hit, .is-selected) .pin,
+.has-marks .pin-site:not(.is-hit, .is-selected) .socket {
+  opacity: 0.5;
+}
+
+.pin-site.is-hit .pin-halo {
+  fill: color-mix(in oklab, var(--gold-hi) 40%, transparent);
+  stroke: var(--ink);
+  stroke-width: 0.3;
+}
+
+.pin-site.is-hit .socket {
+  fill: var(--gold-hi);
+}
+
+.pin-site.is-selected .pin-halo {
+  fill: color-mix(in oklab, var(--accent) 28%, transparent);
+  stroke: var(--accent);
+  stroke-width: 0.45;
+}
+
+.pin-site.is-selected .socket {
+  fill: var(--accent);
+}
+
+.pin-site.is-flash .pin-halo {
+  animation: flash 900ms ease-out 1;
+}
+
+@keyframes flash {
+  0% {
+    stroke-width: 2.2;
+  }
+  100% {
+    stroke-width: 0.45;
+  }
+}
+
+.pin-site.is-open .pin {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 0.18;
+}
+
+/* 基板の外のラベル */
+
+.gutter-title {
+  font-family: var(--font-tech);
+  font-size: 3px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.gutter-head {
+  font-family: var(--font-ja);
+  font-size: 1.6px;
+  fill: var(--ink-2);
+}
+
+.gutter-label {
+  cursor: pointer;
+}
+
+.label-chip {
+  fill: transparent;
+}
+
+.gutter-label:hover .label-chip {
+  fill: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+
+/* ラベルと目盛りの文字の大きさは、位置の計算に使うので board-svg.ts の FONT で指定する */
+.label-text {
+  font-family: var(--font-tech);
+  font-weight: 600;
+}
+
+.label-primary {
+  fill: var(--ink);
+}
+
+.label-secondary {
+  font-weight: 500;
+  fill: var(--ink-2);
+}
+
+.label-number {
+  font-weight: 500;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tone-power .label-primary,
+.tone-power .silk-arduino {
+  fill: var(--power);
+}
+
+.tone-ground .label-primary {
+  fill: var(--ink-2);
+}
+
+.tone-nc .label-primary {
+  fill: var(--ink-3);
+  font-weight: 500;
+}
+
+.gutter-label.is-open .label-primary {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.15px;
+}
+
+.has-marks .gutter-label:not(.is-hit, .is-selected),
+.has-marks .arduino-label:not(.is-hit, .is-selected) {
+  opacity: 0.5;
+}
+
+.gutter-label.is-hit .label-chip {
+  fill: var(--ink);
+}
+
+.gutter-label.is-hit tspan {
+  fill: var(--panel);
+}
+
+.gutter-label.is-selected .label-chip {
+  fill: var(--accent);
+}
+
+.gutter-label.is-selected tspan {
+  fill: var(--accent-ink);
+}
+
+.arduino-label {
+  cursor: pointer;
+}
+
+.arduino-label.is-hit .silk-arduino,
+.arduino-label.is-selected .silk-arduino {
+  font-weight: 700;
+}
+
+.arduino-label.is-selected .silk-arduino {
+  fill: var(--accent);
+}
+
+/* 段数の目盛り */
+
+.ruler-band {
+  fill: color-mix(in oklab, var(--panel) 70%, transparent);
+  stroke: var(--rule);
+  stroke-width: 0.12;
+}
+
+/* 凡例 */
+
+.legend-item.is-open .label-primary {
+  text-decoration: line-through;
+  text-decoration-thickness: 0.15px;
+}
+
+.ghost {
+  fill: none;
+  stroke: var(--silk);
+  stroke-width: 0.15;
+  stroke-dasharray: 0.6 0.4;
+  opacity: 0.6;
+}
+
+.legend-text {
+  font-family: var(--font-ja);
+  fill: var(--ink);
+}
+
+.tick-text {
+  font-family: var(--font-tech);
+  font-weight: 500;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ruler.is-arduino .tick-text {
+  fill: var(--silk);
+  opacity: 0.75;
+}
+
+.tick.is-counted .tick-text {
+  fill: var(--accent);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.tick-pill {
+  fill: var(--accent);
+}
+
+.tick.is-target .tick-text {
+  fill: var(--accent-ink);
+}
+
+.tick.is-animated {
+  animation: count-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--order, 0) * 34ms);
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.leader {
+  stroke: var(--accent);
+  stroke-width: 0.22;
+}
+
+/* ---------- 狭い画面 ---------- */
+
+@media (max-width: 980px) {
+  body {
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+
+  .layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel {
+    display: contents;
+  }
+
+  .search-form {
+    order: 1;
+  }
+
+  .results-wrap {
+    order: 2;
+    max-height: 40vh;
+  }
+
+  .stage {
+    order: 3;
+    padding: 8px;
+  }
+
+  /* 文字が読める大きさを保ち、横にスクロールして見る */
+  .board {
+    width: 1080px;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 159 / 93;
+  }
+
+  .detail-scroll {
+    order: 4;
+    overflow: visible;
+  }
+
+  .topbar {
+    padding: 10px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick.is-animated,
+  .pin-site.is-flash .pin-halo {
+    animation: none;
+  }
+}

@@ -1,0 +1,69 @@
+import { parseTargetKey, search, targetKey, type Target } from "./search";
+
+export type Face = "top" | "bottom";
+export type CountFrom = "top" | "bottom";
+
+export type AppState = {
+  readonly query: string;
+  readonly selected: Target | null;
+  readonly face: Face;
+  readonly countFrom: CountFrom;
+};
+
+export type Action =
+  | { readonly type: "query"; readonly query: string }
+  | { readonly type: "select"; readonly target: Target | null }
+  /** クリックで選ぶ。選んでいるものをもう一度クリックしたら外す */
+  | { readonly type: "toggle"; readonly target: Target }
+  | { readonly type: "face"; readonly face: Face }
+  | { readonly type: "countFrom"; readonly countFrom: CountFrom };
+
+export const INITIAL_STATE: AppState = { query: "", selected: null, face: "top", countFrom: "top" };
+
+/** 検索結果がピンや電源1つだけなら、それを選んだ状態にする */
+const autoSelect = (query: string, current: Target | null): Target | null => {
+  const { hits } = search(query);
+  const [only] = hits;
+  return hits.length === 1 && only?.kind === "target" ? only.target : current;
+};
+
+export const reduce = (state: AppState, action: Action): AppState => {
+  switch (action.type) {
+    case "query":
+      return { ...state, query: action.query, selected: autoSelect(action.query, state.selected) };
+    case "select":
+      return { ...state, selected: action.target };
+    case "toggle":
+      return { ...state, selected: sameTarget(state.selected, action.target) ? null : action.target };
+    case "face":
+      return { ...state, face: action.face };
+    case "countFrom":
+      return { ...state, countFrom: action.countFrom };
+  }
+};
+
+export const sameTarget = (a: Target | null, b: Target | null): boolean =>
+  a === null || b === null ? a === b : targetKey(a) === targetKey(b);
+
+/* ---------- URL との対応 ---------- */
+
+export const stateFromSearchParams = (params: URLSearchParams): AppState => {
+  const query = params.get("q") ?? "";
+  const pin = params.get("pin");
+  return {
+    query,
+    selected: pin === null ? autoSelect(query, null) : parseTargetKey(pin),
+    face: params.get("face") === "bottom" ? "bottom" : "top",
+    countFrom: params.get("count") === "bottom" ? "bottom" : "top",
+  };
+};
+
+export const stateToSearchParams = (state: AppState): URLSearchParams => {
+  const entries: readonly (readonly [string, string])[] = [
+    ...(state.query === "" ? [] : [["q", state.query] as const]),
+    ...(state.selected === null ? [] : [["pin", targetKey(state.selected)] as const]),
+    ...(state.face === "top" ? [] : [["face", state.face] as const]),
+    ...(state.countFrom === "top" ? [] : [["count", state.countFrom] as const]),
+  ];
+  return new URLSearchParams(entries.map(([k, v]) => [k, v]));
+};
