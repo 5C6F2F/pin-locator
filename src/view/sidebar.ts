@@ -5,6 +5,7 @@ import type { Location } from "../domain/locations";
 import type { Hit, SearchResult } from "../domain/search";
 import type { CountFrom } from "../domain/state";
 import { h, type Child } from "./dom";
+import { tipButton } from "./tip";
 
 export type SidebarHandlers = {
   readonly onToggle: (target: Target) => void;
@@ -163,7 +164,7 @@ const noteList = (notes: readonly Note[]): Child =>
         h(
           "ul",
           { class: "notes" },
-          notes.map((note) => h("li", { class: `note is-${note.tone}` }, note.text)),
+          notes.map((note) => h("li", {}, tipButton(note.icon, note.label, note.text, note.tone))),
         ),
       );
 
@@ -216,8 +217,19 @@ const locationTable = (locations: readonly Location[], countFrom: CountFrom, han
             h(
               "td",
               {},
-              placeLabel(l),
-              l.disconnectedBy === null ? null : h("span", { class: "open-note" }, `既定では未接続（${l.disconnectedBy}）`),
+              h(
+                "div",
+                { class: "place" },
+                h("span", {}, placeLabel(l)),
+                l.disconnectedBy === null
+                  ? null
+                  : tipButton(
+                      "bridge-open",
+                      "未接続",
+                      `出荷時は、ここに信号が来ていません（${l.disconnectedBy}）。`,
+                      "caution",
+                    ),
+              ),
             ),
           ),
         ),

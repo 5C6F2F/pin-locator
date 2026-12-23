@@ -58,7 +58,30 @@ export type Target<P extends string = string, F extends string = string> =
 
 /* ---------- 説明 ---------- */
 
+export type NoteIcon =
+  | "led"
+  | "button"
+  | "serial"
+  | "debug"
+  | "crystal"
+  | "clock"
+  | "bridge-open"
+  | "bridge-closed"
+  | "jumper"
+  | "switch"
+  | "usb"
+  | "ethernet"
+  | "power"
+  | "limit"
+  | "boot"
+  | "reset"
+  | "info";
+
+/** 画面にはアイコンと label だけを出し、text は吹き出しで見せる */
 export type Note = {
+  readonly icon: NoteIcon;
+  /** 見ただけで何のことか分かる短い名前。15 字くらいまで */
+  readonly label: string;
   readonly text: string;
   readonly tone: "info" | "caution";
 };

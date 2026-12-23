@@ -12,6 +12,7 @@ import { byId, h } from "./view/dom";
 import { loadJapaneseFont } from "./view/fonts";
 import { renderDetail, renderResults, type SidebarHandlers } from "./view/sidebar";
 import { setUpThemeControl, syncRadios } from "./view/theme-control";
+import { setUpTips } from "./view/tip";
 
 const NARROW = window.matchMedia("(max-width: 980px)");
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -159,6 +160,7 @@ const render =
 export const startApp = (board: BoardDefinition): void => {
   loadJapaneseFont();
   setUpThemeControl();
+  setUpTips();
   const model = createBoardModel(board);
 
   filters.replaceChildren(

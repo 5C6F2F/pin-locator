@@ -261,8 +261,9 @@ body {
 
 /* ---------- 検索 ---------- */
 
-/* 入力欄の見本の文で用途が分かるので、見出しは読み上げにだけ残す */
-.search-label {
+/* 読み上げにだけ残す。検索欄は、入力欄の見本の文で用途が分かるので見出しを見せない */
+.search-label,
+.visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -774,29 +775,90 @@ body {
   text-decoration-color: var(--accent);
 }
 
-.open-note {
-  display: block;
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.where .tip-button {
+  padding-block: 0;
   font-size: 13px;
-  color: var(--caution);
 }
 
 .notes {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.note {
-  margin-bottom: 4px;
-  padding: 4px 10px;
-  border-left: 3px solid var(--rule);
-  font-size: 14px;
-  line-height: 1.55;
+/* ---------- アイコンと吹き出し ---------- */
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.note.is-caution {
-  border-left-color: var(--caution);
+/* 盛ったはんだは塗りつぶして、開いているときと見分けられるようにする */
+.icon.is-bridge-closed {
+  fill: currentColor;
+}
+
+.tip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--mask);
+  font-size: 14px;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: help;
+}
+
+.tip-button .icon {
+  color: var(--ink-2);
+}
+
+.tip-button.is-caution {
+  border-color: color-mix(in oklab, var(--caution) 45%, transparent);
   background: var(--caution-soft);
+}
+
+.tip-button.is-caution .icon {
+  color: var(--caution);
+}
+
+.tip-button:hover {
+  border-color: var(--accent);
+}
+
+.tip-bubble {
+  position: fixed;
+  inset: auto;
+  top: var(--tip-y, 0);
+  left: var(--tip-x, 0);
+  max-width: min(340px, calc(100vw - 16px));
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--panel);
 }
 
 .functions {

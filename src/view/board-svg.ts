@@ -76,7 +76,7 @@ const tooltip = (model: BoardModel, loc: Location): string => {
   const name = netName(loc.net);
   const arduino = loc.arduinoName !== null && loc.arduinoName !== name ? `（${loc.arduinoName}）` : "";
   const fixed = loc.net.kind === "fixed" ? `\n${model.board.fixedNets[loc.net.net]?.summary ?? ""}` : "";
-  const off = loc.disconnectedBy === null ? "" : `\n既定では未接続（${loc.disconnectedBy}）`;
+  const off = loc.disconnectedBy === null ? "" : `\n出荷時は未接続（${loc.disconnectedBy}）`;
   return `${name}${arduino}\n${loc.connector} の ${loc.number} 番ピン\n${countLabel(loc, "top")}・${countLabel(loc, "bottom")}${fixed}${off}`;
 };
 
@@ -462,7 +462,7 @@ const LEGEND: readonly LegendEntry[] = [
   { sample: "+5V", tone: "power", open: false, text: "電源" },
   { sample: "GND", tone: "ground", open: false, text: "グラウンド" },
   { sample: "NC", tone: "nc", open: false, text: "未接続" },
-  { sample: "PA2", tone: "io", open: true, text: "出荷時のソルダーブリッジでは、ここに信号が来ていない" },
+  { sample: "PA2", tone: "io", open: true, text: "出荷時は未接続" },
 ];
 
 const LEGEND_SAMPLE_FONT = 2;
