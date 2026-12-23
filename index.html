@@ -3,8 +3,62 @@
   <head>
     <!-- include head.html -->
     <title>Nucleo ピンロケーター</title>
+    <meta
+      name="description"
+      content="ST の Nucleo ボードのピンが基板のどこにあるか、どの機能が割り当てられているかを図で探せます。NUCLEO-G431KB、F446RE、F207ZG、H723ZG に対応しています。"
+    />
+    <script type="module" src="./src/home.ts"></script>
   </head>
-  <body>
-    <a href="./nucleo-f446re/">NUCLEO-F446RE</a>
+  <body class="home">
+    <header class="topbar">
+      <h1 class="title">
+        <span class="title-board">Nucleo</span>
+        <span class="title-tool">ピンロケーター</span>
+      </h1>
+      <div class="controls">
+        <!-- include theme-control.html -->
+      </div>
+    </header>
+
+    <main class="shelf-mat">
+      <p class="shelf-lead">ボードを選ぶと、ピンの場所と機能を探せます。</p>
+      <!-- 小さい順に並べる。図は src/home.ts が data-board を見て描く -->
+      <ul class="shelf">
+        <li>
+          <a class="shelf-board is-nucleo-32" href="./nucleo-g431kb/">
+            <span class="shelf-figure" data-board="nucleo-g431kb"></span>
+            <span class="shelf-name"><span class="shelf-prefix">NUCLEO-</span>G431KB</span>
+            <span class="shelf-fact">I/O 26 本</span>
+          </a>
+        </li>
+        <li>
+          <a class="shelf-board is-nucleo-64" href="./nucleo-f446re/">
+            <span class="shelf-figure" data-board="nucleo-f446re"></span>
+            <span class="shelf-name"><span class="shelf-prefix">NUCLEO-</span>F446RE</span>
+            <span class="shelf-fact">I/O 50 本</span>
+          </a>
+        </li>
+        <li>
+          <a class="shelf-board is-nucleo-144" href="./nucleo-f207zg/">
+            <span class="shelf-figure" data-board="nucleo-f207zg"></span>
+            <span class="shelf-name"><span class="shelf-prefix">NUCLEO-</span>F207ZG</span>
+            <span class="shelf-fact">I/O 114 本</span>
+          </a>
+        </li>
+        <li>
+          <a class="shelf-board is-nucleo-144" href="./nucleo-h723zg/">
+            <span class="shelf-figure" data-board="nucleo-h723zg"></span>
+            <span class="shelf-name"><span class="shelf-prefix">NUCLEO-</span>H723ZG</span>
+            <span class="shelf-fact">I/O 114 本</span>
+          </a>
+        </li>
+      </ul>
+    </main>
+
+    <footer class="home-foot">
+      <p>基板はどれも同じ縮尺で、背景の点は 5 mm 間隔です。</p>
+      <p>STMicroelectronics とは関係のない非公式のツールです。</p>
+      <p><a href="./third-party-notices.txt">使っているデータとフォントのライセンス</a></p>
+    </footer>
   </body>
 </html>
