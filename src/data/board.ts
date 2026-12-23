@@ -5,7 +5,7 @@
  * 受け付けるように型を絞り、共通のコードでは string として扱う（BoardDefinition）。
  */
 import type { BoardLayout } from "../layouts/layout";
-import type { SignalSource } from "./types";
+import type { McuPin } from "./types";
 
 /* ---------- コネクタ ---------- */
 
@@ -97,15 +97,14 @@ export type FixedNetInfo<P extends string = string> = {
 
 /* ---------- マイコン ---------- */
 
-export type McuPin<P extends string = string> = {
-  readonly name: P;
-  readonly position: number;
-  readonly signals: readonly SignalSource[];
-};
+export type { McuPin };
 
 export type IoStructure = {
   readonly label: string;
+  /** デジタル入力として使うときに 5 V を受けられるか */
   readonly tolerant: boolean;
+  /** 条件や上限。吹き出しで見せる */
+  readonly note: string;
 };
 
 export type Mcu<P extends string = string> = {
@@ -168,3 +167,27 @@ export type BoardDefinition = BoardSpec<string, string>;
 
 /** 名前の型を確かめたうえで、共通のコードが扱う形にそろえる */
 export const defineBoard = <P extends string, F extends string>(spec: BoardSpec<P, F>): BoardDefinition => spec;
+
+/* ---------- データを短く書くための補助 ---------- */
+
+export const info = (icon: NoteIcon, label: string, text: string): Note => ({ icon, label, text, tone: "info" });
+export const caution = (icon: NoteIcon, label: string, text: string): Note => ({ icon, label, text, tone: "caution" });
+
+type PinName = `P${string}`;
+type Cell<P extends PinName, F extends string> = P | F | "NC";
+
+const isPinCell = <P extends PinName, F extends string>(cell: Cell<P, F>): cell is P => /^P[A-K]\d{1,2}$/.test(cell);
+
+/** マニュアルの表の 1 マス（PA5、GND、NC など）を配線にする */
+export const net = <P extends PinName, F extends string>(cell: Cell<P, F>): Net<P, F> => {
+  if (cell === "NC") return { kind: "nc" };
+  return isPinCell<P, F>(cell) ? { kind: "io", pin: cell } : { kind: "fixed", net: cell as F };
+};
+
+/** 奇数番と偶数番の 2 列で書いた表を、ピン番号の順に並べ直す */
+export const zigzag = <T>(odd: readonly T[], even: readonly T[]): readonly T[] => {
+  if (odd.length !== even.length) {
+    throw new Error(`2 列の長さが違います（奇数番 ${odd.length}、偶数番 ${even.length}）`);
+  }
+  return odd.flatMap((cell, i) => [cell, ...even.slice(i, i + 1)]);
+};

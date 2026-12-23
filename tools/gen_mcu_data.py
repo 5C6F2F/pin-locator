@@ -175,16 +175,18 @@ def render(pins: list[McuPin], source: Source) -> str:
         return f"{{ name: {json.dumps(sig.name)}, af: {af} }}"
 
     def pin_ts(pin: McuPin) -> str:
-        sigs = ",\n".join(f"      {signal_ts(s)}" for s in pin.signals)
+        sigs = "".join(f"      {signal_ts(s)},\n" for s in pin.signals)
+        signals = f"[\n{sigs}    ]" if sigs else "[]"
         return (
             "  {\n"
             f"    name: {json.dumps(pin.name)},\n"
             f"    position: {pin.position},\n"
-            f"    signals: [\n{sigs},\n    ],\n"
+            f"    signals: {signals},\n"
             "  }"
         )
 
     body = ",\n".join(pin_ts(p) for p in pins)
+    names = "\n".join(f"  | {json.dumps(p.name)}" for p in pins)
     return (
         "// このファイルは tools/gen_mcu_data.py が生成します。直接編集しないでください。\n"
         f"// 出典: https://github.com/{SOURCE_REPO} @ {SOURCE_COMMIT}\n"
@@ -195,9 +197,11 @@ def render(pins: list[McuPin], source: Source) -> str:
         "// 元のデータ: Copyright (c) 2020, STMicroelectronics. BSD 3-Clause License.\n"
         "// ライセンスの全文は public/third-party-notices.txt にあります。\n"
         "\n"
-        'import type { McuPinSource } from "../src/data/types";\n'
+        'import type { McuPin } from "../src/data/types";\n'
         "\n"
-        f"export const MCU_PINS = [\n{body},\n] as const satisfies readonly McuPinSource[];\n"
+        f"export type McuPinName =\n{names};\n"
+        "\n"
+        f"export const MCU_PINS: readonly McuPin<McuPinName>[] = [\n{body},\n];\n"
     )
 
 

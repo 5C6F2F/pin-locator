@@ -55,7 +55,7 @@ const targetRow = (
       },
       h("span", { class: "result-name" }, targetKey(hit.target)),
       h("span", { class: "result-aka" }, aka.join(" ")),
-      h("span", { class: "result-where" }, ...locationSummary(locations)),
+      h("span", { class: "result-where" }, ...(locations.length === 0 ? ["コネクタなし"] : locationSummary(locations))),
     ),
   );
 };
@@ -99,7 +99,7 @@ export const renderResults = (
     return h(
       "div",
       { class: "results is-empty" },
-      h("p", {}, "ピン名、Arduino の番号、コネクタの位置、機能の名前で探せます。"),
+      h("p", {}, "ピン名、Arduino の番号、コネクタの位置、機能で探せます。"),
       h("div", { class: "examples" }, model.board.examples.map((q) => queryButton(q, handlers))),
     );
   }
@@ -108,7 +108,7 @@ export const renderResults = (
       "div",
       { class: "results is-none" },
       h("p", {}, `「${query.trim()}」に当てはまるピンはありません。`),
-      h("p", { class: "muted" }, "PA5、D13、CN7-21、CAN1 のように入力してください。"),
+      h("p", { class: "muted" }, `${model.board.examples.slice(0, 5).join("、")} のように入力してください。`),
     );
   }
   const signals = result.hits.filter((x): x is Extract<Hit, { kind: "signal" }> => x.kind === "signal");
@@ -183,58 +183,60 @@ const locationTable = (locations: readonly Location[], countFrom: CountFrom, han
     "section",
     { class: "detail-section" },
     h("h3", {}, "場所"),
-    h(
-      "table",
-      { class: "where" },
-      h(
-        "thead",
-        {},
-        h(
-          "tr",
-          {},
-          h("th", { scope: "col" }, "コネクタ"),
-          h("th", { scope: "col", class: "num" }, "ピン"),
-          h("th", { scope: "col", class: `num${countFrom === "top" ? " is-active" : ""}` }, "上から"),
-          h("th", { scope: "col", class: `num${countFrom === "bottom" ? " is-active" : ""}` }, "下から"),
-          h("th", { scope: "col" }, "列・呼び名"),
-        ),
-      ),
-      h(
-        "tbody",
-        {},
-        locations.map((l) =>
+    locations.length === 0
+      ? h("p", { class: "muted" }, "コネクタには出ていません。")
+      : h(
+          "table",
+          { class: "where" },
           h(
-            "tr",
-            { class: l.disconnectedBy === null ? "" : "is-open" },
+            "thead",
+            {},
             h(
-              "th",
-              { scope: "row" },
-              h("button", { type: "button", class: "reveal", onclick: () => handlers.onReveal(l) }, l.connector),
-            ),
-            h("td", { class: "num" }, String(l.number)),
-            h("td", { class: `num${countFrom === "top" ? " is-active" : ""}` }, countCell(l.fromTop, l.unit)),
-            h("td", { class: `num${countFrom === "bottom" ? " is-active" : ""}` }, countCell(l.fromBottom, l.unit)),
-            h(
-              "td",
+              "tr",
               {},
+              h("th", { scope: "col" }, "コネクタ"),
+              h("th", { scope: "col", class: "num" }, "ピン"),
+              h("th", { scope: "col", class: `num${countFrom === "top" ? " is-active" : ""}` }, "上から"),
+              h("th", { scope: "col", class: `num${countFrom === "bottom" ? " is-active" : ""}` }, "下から"),
+              h("th", { scope: "col" }, "列・呼び名"),
+            ),
+          ),
+          h(
+            "tbody",
+            {},
+            locations.map((l) =>
               h(
-                "div",
-                { class: "place" },
-                h("span", {}, placeLabel(l)),
-                l.disconnectedBy === null
-                  ? null
-                  : tipButton(
-                      "bridge-open",
-                      "未接続",
-                      `出荷時は、ここに信号が来ていません（${l.disconnectedBy}）。`,
-                      "caution",
-                    ),
+                "tr",
+                { class: l.disconnectedBy === null ? "" : "is-open" },
+                h(
+                  "th",
+                  { scope: "row" },
+                  h("button", { type: "button", class: "reveal", onclick: () => handlers.onReveal(l) }, l.connector),
+                ),
+                h("td", { class: "num" }, String(l.number)),
+                h("td", { class: `num${countFrom === "top" ? " is-active" : ""}` }, countCell(l.fromTop, l.unit)),
+                h("td", { class: `num${countFrom === "bottom" ? " is-active" : ""}` }, countCell(l.fromBottom, l.unit)),
+                h(
+                  "td",
+                  {},
+                  h(
+                    "div",
+                    { class: "place" },
+                    h("span", {}, placeLabel(l)),
+                    l.disconnectedBy === null
+                      ? null
+                      : tipButton(
+                          "bridge-open",
+                          "未接続",
+                          `出荷時は、ここに信号が来ていません（${l.disconnectedBy}）。`,
+                          "caution",
+                        ),
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    ),
   );
 
 const functionList = (signals: McuPin["signals"], handlers: SidebarHandlers): Child => {
@@ -311,7 +313,7 @@ export const renderDetail = (
             "p",
             { class: "detail-meta" },
             h("span", {}, `${model.board.mcu.package} の ${pin.position} 番ピン`),
-            h("span", { class: io.tolerant ? "detail-io" : "detail-io is-intolerant" }, io.label),
+            tipButton(io.tolerant ? "info" : "limit", io.label, io.note, io.tolerant ? "info" : "caution"),
           ),
         ),
         locationTable(locations, countFrom, handlers),

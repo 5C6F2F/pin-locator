@@ -6,11 +6,19 @@
  *   - Table 10「Solder bridges」、7.5〜7.10 節
  * はんだブリッジ（SB）の状態は出荷時の既定値。
  */
-import { defineBoard, type ArduinoConnector, type FixedNetInfo, type MorphoConnector, type Net } from "../src/data/board";
+import {
+  caution,
+  defineBoard,
+  info,
+  type ArduinoConnector,
+  type FixedNetInfo,
+  type MorphoConnector,
+  type Net,
+} from "../src/data/board";
 import { NUCLEO_64 } from "../src/layouts/nucleo64";
-import { MCU_PINS } from "./mcu.generated";
+import { MCU_PINS, type McuPinName } from "./mcu.generated";
 
-export type McuPinName = (typeof MCU_PINS)[number]["name"];
+export type { McuPinName };
 
 const FIXED_NETS = {
   GND: { tone: "ground", summary: "グラウンド", notes: [] },
@@ -20,78 +28,50 @@ const FIXED_NETS = {
     tone: "power",
     summary: "3.3 V の電源",
     notes: [
-      {
-        icon: "power",
-        label: "最大 500 mA",
-        text: "レギュレータ U4 の出力で、最大 500 mA まで取り出せます。",
-        tone: "info",
-      },
-      {
-        icon: "switch",
-        label: "3.3 V の入力にもなる",
-        text: "ST-LINK 部を切り離したとき、または SB2 と SB12 を OFF にしたときは、3.0〜3.6 V の入力にも使えます。",
-        tone: "info",
-      },
+      info("power", "最大 500 mA", "レギュレータ U4 の出力で、最大 500 mA まで取り出せます。"),
+      info(
+        "switch",
+        "3.3 V の入力にもなる",
+        "ST-LINK 部を切り離したとき、または SB2 と SB12 を OFF にしたときは、3.0〜3.6 V の入力にも使えます。",
+      ),
     ],
   },
   "+5V": {
     tone: "power",
     summary: "5 V の電源",
     notes: [
-      {
-        icon: "power",
-        label: "給電中は出力になる",
-        text: "USB、VIN、E5V のどれかで給電しているときに出力として使えます。電流は給電元の上限を超えないようにします。",
-        tone: "info",
-      },
+      info(
+        "power",
+        "給電中は出力になる",
+        "USB、VIN、E5V のどれかで給電しているときに出力として使えます。電流は給電元の上限を超えないようにします。",
+      ),
     ],
   },
   U5V: {
     tone: "power",
     summary: "ST-LINK の USB から来る 5 V",
     notes: [
-      {
-        icon: "info",
-        label: "+5V より先に立ち上がる",
-        text: "+5V より先に立ち上がります。",
-        tone: "info",
-      },
+      info("info", "+5V より先に立ち上がる", "+5V より先に立ち上がります。"),
     ],
   },
   E5V: {
     tone: "power",
     summary: "外部 5 V の入力",
     notes: [
-      {
-        icon: "limit",
-        label: "4.75〜5.25 V、500 mA",
-        text: "4.75〜5.25 V、最大 500 mA。",
-        tone: "info",
-      },
-      {
-        icon: "jumper",
-        label: "JP5 と JP1 の付け替え",
-        text: "使うときは JP5 を 2-3 側に付け替え、JP1 を外します。",
-        tone: "caution",
-      },
+      info("limit", "4.75〜5.25 V、500 mA", "4.75〜5.25 V、最大 500 mA。"),
+      caution("jumper", "JP5 と JP1 の付け替え", "使うときは JP5 を 2-3 側に付け替え、JP1 を外します。"),
     ],
   },
   VIN: {
     tone: "power",
     summary: "外部電源の入力（7〜12 V）",
     notes: [
-      {
-        icon: "limit",
-        label: "最大 250〜800 mA",
-        text: "流せる電流は電圧で変わります。7 V で 800 mA、9 V 以下で 450 mA、12 V 以下で 250 mA。",
-        tone: "info",
-      },
-      {
-        icon: "jumper",
-        label: "JP5 と JP1 の付け替え",
-        text: "使うときは JP5 を 2-3 側に付け替え、JP1 を外します。",
-        tone: "caution",
-      },
+      info(
+        "limit",
+        "最大 250〜800 mA",
+        "流せる電流は電圧で変わります。7 V で 800 mA、9 V 以下で 450 mA、12 V 以下で 250 mA。",
+      ),
+      caution("jumper", "JP5 と JP1 の付け替え", "使うときは JP5 を 2-3 側に付け替え、JP1 を外します。"),
     ],
   },
   IOREF: {
@@ -103,54 +83,29 @@ const FIXED_NETS = {
     tone: "power",
     summary: "マイコンのアナログ電源 VDDA",
     notes: [
-      {
-        icon: "bridge-closed",
-        label: "VDD につながっている",
-        text: "既定では VDD につながっています（SB57 が ON）。",
-        tone: "info",
-      },
-      {
-        icon: "info",
-        label: "CN5-8 は AREF",
-        text: "CN5 の 8 番は Arduino の AREF にあたります。",
-        tone: "info",
-      },
+      info("bridge-closed", "VDD につながっている", "既定では VDD につながっています（SB57 が ON）。"),
+      info("info", "CN5-8 は AREF", "CN5 の 8 番は Arduino の AREF にあたります。"),
     ],
   },
   VBAT: {
     tone: "power",
     summary: "RTC などのバックアップ電源",
     notes: [
-      {
-        icon: "bridge-closed",
-        label: "VDD につながっている",
-        text: "既定では VDD につながっています（SB45 が ON）。",
-        tone: "info",
-      },
+      info("bridge-closed", "VDD につながっている", "既定では VDD につながっています（SB45 が ON）。"),
     ],
   },
   BOOT0: {
     tone: "control",
     summary: "起動モードの選択",
     notes: [
-      {
-        icon: "boot",
-        label: "既定は Low",
-        text: "既定は Low です。CN7 の 5 番（VDD）と 7 番をジャンパでつなぐと High になります。",
-        tone: "info",
-      },
+      info("boot", "既定は Low", "既定は Low です。CN7 の 5 番（VDD）と 7 番をジャンパでつなぐと High になります。"),
     ],
   },
   RESET: {
     tone: "control",
     summary: "マイコンの NRST（Low でリセット）",
     notes: [
-      {
-        icon: "reset",
-        label: "B2 と ST-LINK",
-        text: "黒い RESET ボタン（B2）と ST-LINK もここにつながっています。",
-        tone: "info",
-      },
+      info("reset", "B2 と ST-LINK", "黒い RESET ボタン（B2）と ST-LINK もここにつながっています。"),
     ],
   },
 } as const satisfies Readonly<Record<string, FixedNetInfo<McuPinName>>>;
@@ -283,9 +238,21 @@ export const NUCLEO_F446RE = defineBoard<McuPinName, FixedNet>({
     // DS10693 Rev 11 Table 10。TTa は ADC/DAC に直結していて 5 V に耐えない
     io: {
       structures: {
-        FT: { label: "5 V トレラント（FT）", tolerant: true },
-        FTf: { label: "5 V トレラント・I2C Fm+ 対応（FTf）", tolerant: true },
-        TTa: { label: "5 V 非対応（TTa、最大 4.0 V）", tolerant: false },
+        FT: {
+          label: "5 V トレラント",
+          tolerant: true,
+          note: "I/O の種類は FT です。絶対最大定格は VDD + 4.0 V なので、ボードに電源が入っていないときは 5 V を加えられません。",
+        },
+        FTf: {
+          label: "5 V トレラント",
+          tolerant: true,
+          note: "I/O の種類は FTf で、I2C のファストモードプラス（Fm+）に対応しています。絶対最大定格は VDD + 4.0 V なので、ボードに電源が入っていないときは 5 V を加えられません。",
+        },
+        TTa: {
+          label: "5 V 非対応",
+          tolerant: false,
+          note: "I/O の種類は TTa です。絶対最大定格は 4.0 V なので、5 V は加えられません。",
+        },
       },
       standard: "FT",
       exceptions: { PA4: "TTa", PA5: "TTa", PC6: "FTf", PC7: "FTf" },
@@ -321,146 +288,95 @@ export const NUCLEO_F446RE = defineBoard<McuPinName, FixedNet>({
   ],
   pinNotes: {
     PA2: [
-      {
-        icon: "serial",
-        label: "仮想 COM の TX",
-        text: "ST-LINK の仮想 COM ポート（USART2_TX）につながっています（SB13・SB14 が ON）。",
-        tone: "caution",
-      },
-      {
-        icon: "bridge-open",
-        label: "D1 で使うには",
-        text: "既定では D1（CN9 の 2 番）と CN10 の 35 番には出ていません。使うには SB62・SB63 を ON、SB13・SB14 を OFF にします。",
-        tone: "caution",
-      },
+      caution(
+        "serial",
+        "仮想 COM の TX",
+        "ST-LINK の仮想 COM ポート（USART2_TX）につながっています（SB13・SB14 が ON）。",
+      ),
+      caution(
+        "bridge-open",
+        "D1 で使うには",
+        "既定では D1（CN9 の 2 番）と CN10 の 35 番には出ていません。使うには SB62・SB63 を ON、SB13・SB14 を OFF にします。",
+      ),
     ],
     PA3: [
-      {
-        icon: "serial",
-        label: "仮想 COM の RX",
-        text: "ST-LINK の仮想 COM ポート（USART2_RX）につながっています（SB13・SB14 が ON）。",
-        tone: "caution",
-      },
-      {
-        icon: "bridge-open",
-        label: "D0 で使うには",
-        text: "既定では D0（CN9 の 1 番）と CN10 の 37 番には出ていません。使うには SB62・SB63 を ON、SB13・SB14 を OFF にします。",
-        tone: "caution",
-      },
+      caution(
+        "serial",
+        "仮想 COM の RX",
+        "ST-LINK の仮想 COM ポート（USART2_RX）につながっています（SB13・SB14 が ON）。",
+      ),
+      caution(
+        "bridge-open",
+        "D0 で使うには",
+        "既定では D0（CN9 の 1 番）と CN10 の 37 番には出ていません。使うには SB62・SB63 を ON、SB13・SB14 を OFF にします。",
+      ),
     ],
     PA5: [
-      {
-        icon: "led",
-        label: "LD2（緑）",
-        text: "緑のユーザー LED（LD2）につながっています（SB21 が ON）。High で点灯します。",
-        tone: "info",
-      },
+      info("led", "LD2（緑）", "緑のユーザー LED（LD2）につながっています（SB21 が ON）。High で点灯します。"),
     ],
     PA13: [
-      {
-        icon: "debug",
-        label: "SWDIO",
-        text: "ST-LINK の SWDIO です。ST-LINK 部を切り離さないまま GPIO に使うことは推奨されていません。",
-        tone: "caution",
-      },
+      caution(
+        "debug",
+        "SWDIO",
+        "ST-LINK の SWDIO です。ST-LINK 部を切り離さないまま GPIO に使うことは推奨されていません。",
+      ),
     ],
     PA14: [
-      {
-        icon: "debug",
-        label: "SWCLK",
-        text: "ST-LINK の SWCLK です。ST-LINK 部を切り離さないまま GPIO に使うことは推奨されていません。",
-        tone: "caution",
-      },
+      caution(
+        "debug",
+        "SWCLK",
+        "ST-LINK の SWCLK です。ST-LINK 部を切り離さないまま GPIO に使うことは推奨されていません。",
+      ),
     ],
     PB2: [
-      {
-        icon: "boot",
-        label: "BOOT1",
-        text: "BOOT1 を兼ねています。",
-        tone: "info",
-      },
+      info("boot", "BOOT1", "BOOT1 を兼ねています。"),
     ],
     PB3: [
-      {
-        icon: "debug",
-        label: "SWO",
-        text: "ST-LINK の SWO（CN4）につながっています（SB15 が ON）。",
-        tone: "info",
-      },
+      info("debug", "SWO", "ST-LINK の SWO（CN4）につながっています（SB15 が ON）。"),
     ],
     PC13: [
-      {
-        icon: "button",
-        label: "B1（USER）",
-        text: "青いユーザーボタン（B1）につながっています（SB17 が ON）。",
-        tone: "info",
-      },
-      {
-        icon: "limit",
-        label: "±3 mA、2 MHz まで",
-        text: "出力は ±3 mA まで、速さは 2 MHz（負荷 30 pF）までです。",
-        tone: "caution",
-      },
+      info("button", "B1（USER）", "青いユーザーボタン（B1）につながっています（SB17 が ON）。"),
+      caution("limit", "±3 mA、2 MHz まで", "出力は ±3 mA まで、速さは 2 MHz（負荷 30 pF）までです。"),
     ],
     PC14: [
-      {
-        icon: "crystal",
-        label: "32.768 kHz の水晶",
-        text: "32.768 kHz の水晶（X2）につながっていて、既定では CN7 の 25 番には出ていません（SB48・SB49 が OFF）。",
-        tone: "caution",
-      },
-      {
-        icon: "limit",
-        label: "±3 mA、2 MHz まで",
-        text: "出力は ±3 mA まで、速さは 2 MHz（負荷 30 pF）までです。",
-        tone: "caution",
-      },
+      caution(
+        "crystal",
+        "32.768 kHz の水晶",
+        "32.768 kHz の水晶（X2）につながっていて、既定では CN7 の 25 番には出ていません（SB48・SB49 が OFF）。",
+      ),
+      caution("limit", "±3 mA、2 MHz まで", "出力は ±3 mA まで、速さは 2 MHz（負荷 30 pF）までです。"),
     ],
     PC15: [
-      {
-        icon: "crystal",
-        label: "32.768 kHz の水晶",
-        text: "32.768 kHz の水晶（X2）につながっていて、既定では CN7 の 27 番には出ていません（SB48・SB49 が OFF）。",
-        tone: "caution",
-      },
-      {
-        icon: "limit",
-        label: "±3 mA、2 MHz まで",
-        text: "出力は ±3 mA まで、速さは 2 MHz（負荷 30 pF）までです。",
-        tone: "caution",
-      },
+      caution(
+        "crystal",
+        "32.768 kHz の水晶",
+        "32.768 kHz の水晶（X2）につながっていて、既定では CN7 の 27 番には出ていません（SB48・SB49 が OFF）。",
+      ),
+      caution("limit", "±3 mA、2 MHz まで", "出力は ±3 mA まで、速さは 2 MHz（負荷 30 pF）までです。"),
     ],
     PH0: [
-      {
-        icon: "clock",
-        label: "MCO（8 MHz）の入力",
-        text: "ST-LINK の MCO（8 MHz）がクロック入力としてつながっていて、既定では CN7 の 29 番には出ていません（SB55 が OFF）。",
-        tone: "caution",
-      },
+      caution(
+        "clock",
+        "MCO（8 MHz）の入力",
+        "ST-LINK の MCO（8 MHz）がクロック入力としてつながっていて、既定では CN7 の 29 番には出ていません（SB55 が OFF）。",
+      ),
     ],
     PH1: [
-      {
-        icon: "bridge-closed",
-        label: "CN7-31 につながっている",
-        text: "既定で CN7 の 31 番につながっています（SB54 が ON）。",
-        tone: "info",
-      },
+      info("bridge-closed", "CN7-31 につながっている", "既定で CN7 の 31 番につながっています（SB54 が ON）。"),
     ],
     PC0: [
-      {
-        icon: "switch",
-        label: "A4・A5 の切り替え",
-        text: "既定で A5（CN8 の 6 番）につながっています。SB51・SB56 を OFF、SB46・SB52 を ON にすると、A4・A5 は PB9・PB8 に切り替わります。",
-        tone: "info",
-      },
+      info(
+        "switch",
+        "A4・A5 の切り替え",
+        "既定で A5（CN8 の 6 番）につながっています。SB51・SB56 を OFF、SB46・SB52 を ON にすると、A4・A5 は PB9・PB8 に切り替わります。",
+      ),
     ],
     PC1: [
-      {
-        icon: "switch",
-        label: "A4・A5 の切り替え",
-        text: "既定で A4（CN8 の 5 番）につながっています。SB51・SB56 を OFF、SB46・SB52 を ON にすると、A4・A5 は PB9・PB8 に切り替わります。",
-        tone: "info",
-      },
+      info(
+        "switch",
+        "A4・A5 の切り替え",
+        "既定で A4（CN8 の 5 番）につながっています。SB51・SB56 を OFF、SB46・SB52 を ON にすると、A4・A5 は PB9・PB8 に切り替わります。",
+      ),
     ],
   },
   disconnected: {

@@ -9,10 +9,12 @@ import {
   viewX,
   type BoardLayout,
   type ConnectorGeometry,
+  type ControlLook,
   type Face,
   type Side,
 } from "../layouts/layout";
 import { n, s, type Child } from "./dom";
+import { silk } from "./parts";
 
 export type BoardView = {
   readonly model: BoardModel;
@@ -89,7 +91,11 @@ const fitLength = (chars: number, font: number): number | null => {
 /* ---------- 基板そのもの ---------- */
 
 /** 押すと、つながっているピンを選ぶ */
-const button = (b: Control, cx: number, cy: number, view: BoardView): Child => {
+const BUTTON_LOOK: ControlLook = { size: 6, label: "below" };
+
+const button = (b: Control, cx: number, cy: number, { size, label }: ControlLook, view: BoardView): Child => {
+  const half = size / 2;
+  const ring = half + size * 0.115;
   const selected = view.selectedTarget !== null && targetKey(view.selectedTarget) === targetKey(b.target);
   return s(
     "g",
@@ -98,10 +104,12 @@ const button = (b: Control, cx: number, cy: number, view: BoardView): Child => {
       onclick: () => view.onToggleTarget(b.target),
     },
     s("title", {}, `${b.title}\n押すとつながっているピンを表示します`),
-    s("rect", { class: "button-ring", x: n(cx - 3.7), y: n(cy - 3.7), width: 7.4, height: 7.4, rx: 1 }),
-    s("rect", { class: "button-body", x: n(cx - 3), y: n(cy - 3), width: 6, height: 6, rx: 0.6 }),
-    s("circle", { class: `button-cap is-${b.look}`, cx: n(cx), cy: n(cy), r: 1.9 }),
-    s("text", { class: "silk silk-small", x: n(cx), y: n(cy + 4.9), "text-anchor": "middle" }, b.label),
+    s("rect", { class: "button-ring", x: n(cx - ring), y: n(cy - ring), width: n(ring * 2), height: n(ring * 2), rx: 1 }),
+    s("rect", { class: "button-body", x: n(cx - half), y: n(cy - half), width: size, height: size, rx: n(size / 10) }),
+    s("circle", { class: `button-cap is-${b.look}`, cx: n(cx), cy: n(cy), r: n(size * 0.317) }),
+    label === "below"
+      ? silk(b.label, cx, cy + half + 1.9, "middle", true)
+      : silk(b.label, cx + ring + 0.5, cy + 0.53, "start", true),
   );
 };
 
@@ -113,17 +121,30 @@ const boardBase = (view: BoardView): Child => {
   const center = layout.size.width / 2;
   if (face === "bottom") {
     const usbX = vx(view, layout.usbX);
+    const { watermark } = layout;
     return [
       outline,
       slots,
       // 向きの手がかりとして、表側にある USB コネクタの位置を点線で示す
       s("rect", { class: "ghost", x: n(usbX - 4.4), y: -1.6, width: 8.8, height: 6.4, rx: 0.5 }),
       s("text", { class: "silk silk-small", x: n(usbX), y: 7.6, "text-anchor": "middle" }, "USB（表側）"),
-      s("text", { class: "silk silk-watermark", x: center, y: layout.watermarkY, "text-anchor": "middle" }, "裏面"),
       s(
         "text",
-        { class: "silk silk-small", x: center, y: layout.watermarkY + 4.5, "text-anchor": "middle" },
-        "左右が反転しています",
+        { class: "silk silk-watermark", x: center, y: watermark.y, "--size": `${watermark.size}px`, "text-anchor": "middle" },
+        "裏面",
+      ),
+      watermark.note.map((line, i) =>
+        s(
+          "text",
+          {
+            class: "silk silk-note",
+            x: center,
+            y: n(watermark.y + watermark.size * 0.643 + i * watermark.noteSize * 1.4),
+            "--size": `${watermark.noteSize}px`,
+            "text-anchor": "middle",
+          },
+          line,
+        ),
       ),
     ];
   }
@@ -132,10 +153,10 @@ const boardBase = (view: BoardView): Child => {
     slots,
     layout.drawParts({
       marking: model.board.mcu.marking,
-      control: (id, cx, cy) => {
+      control: (id, cx, cy, look = BUTTON_LOOK) => {
         const control = model.board.controls.find((c) => c.id === id);
         if (control === undefined) throw new Error(`部品 ${id} が ${model.board.name} のデータにありません`);
-        return button(control, cx, cy, view);
+        return button(control, cx, cy, look, view);
       },
     }),
   ];
@@ -310,7 +331,7 @@ const gutterHeaders = (view: BoardView): Child =>
       const anchor = side === "left" ? "end" : "start";
       const outermost = gutterX(layout, side, g.grid.columns === 2 ? "outer" : "inner");
       return [
-        s("text", { class: "gutter-title", x: outermost, y: n(y - 2.6), "text-anchor": anchor }, g.id),
+        s("text", { class: "gutter-title", x: outermost, y: n(g.grid.columns === 2 ? y - 2.6 : y), "text-anchor": anchor }, g.id),
         ...(g.grid.columns === 2
           ? [
               s("text", { class: "gutter-head", x: outermost, y: n(y), "text-anchor": anchor }, "外側の列"),
@@ -510,6 +531,8 @@ export const renderBoard = (view: BoardView): SVGSVGElement => {
       "--vb-w": viewBox.width,
       "--vb-h": viewBox.height,
       "--name-size": `${layout.nameFont}px`,
+      "--scale-min": layout.minScale.wide,
+      "--scale-min-narrow": layout.minScale.narrow,
     },
     s("g", { class: "layer-board" }, boardBase(view), connectors(view)),
     s("g", { class: "layer-leaders" }, leaders(view)),
@@ -523,5 +546,36 @@ export const renderBoard = (view: BoardView): SVGSVGElement => {
       locations.filter((l) => geometryOf(layout, l.connector).gutter).map((l) => gutterLabel(l, view)),
     ),
     legend(layout),
+  );
+};
+
+/* ---------- 一覧に並べる図 ---------- */
+
+/** 基板の外まではみ出すコネクタの分の余白（mm）。home.css の .shelf-figure と合わせる */
+const FIGURE_MARGIN = { x: 1, top: 2, bottom: 4.5 } as const;
+
+/** ラベルのない、基板だけの図 */
+export const renderFigure = (model: BoardModel): SVGSVGElement => {
+  const { width, height } = model.board.layout.size;
+  const view: BoardView = {
+    model,
+    face: "top",
+    countFrom: "top",
+    marks: new Map(),
+    selected: new Set(),
+    selectedTarget: null,
+    animateCount: false,
+    onToggle: () => undefined,
+    onToggleTarget: () => undefined,
+  };
+  return s(
+    "svg",
+    {
+      class: "board face-top",
+      viewBox: `${-FIGURE_MARGIN.x} ${-FIGURE_MARGIN.top} ${width + FIGURE_MARGIN.x * 2} ${height + FIGURE_MARGIN.top + FIGURE_MARGIN.bottom}`,
+      "aria-hidden": "true",
+    },
+    s("g", { class: "layer-board" }, boardBase(view), connectors(view)),
+    s("g", { class: "layer-pins" }, pins(view)),
   );
 };

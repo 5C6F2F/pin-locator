@@ -17,10 +17,11 @@ export type ChipOptions = {
   readonly leads: number;
   readonly leadLength?: number;
   readonly text?: readonly string[];
+  readonly textSize?: number;
   readonly role: "stlink" | "target";
 };
 
-export const chip = ({ cx, cy, size, leads, leadLength = 0.9, text = [], role }: ChipOptions): Child => {
+export const chip = ({ cx, cy, size, leads, leadLength = 0.9, text = [], textSize = 1.35, role }: ChipOptions): Child => {
   const half = size / 2;
   const pitch = size / (leads + 1);
   const width = Math.min(0.24, pitch * 0.6);
@@ -45,7 +46,13 @@ export const chip = ({ cx, cy, size, leads, leadLength = 0.9, text = [], role }:
     text.map((line, i) =>
       s(
         "text",
-        { class: "chip-text", x: 0, y: n((i - (text.length - 1) / 2) * 1.6 + 0.5), "text-anchor": "middle" },
+        {
+          class: "chip-text",
+          x: 0,
+          y: n(((i - (text.length - 1) / 2) * 1.185 + 0.37) * textSize),
+          "--size": `${textSize}px`,
+          "text-anchor": "middle",
+        },
         line,
       ),
     ),
@@ -57,6 +64,25 @@ export const usbTop = (cx: number): Child => [
   s("rect", { class: "usb", x: cx - 4.4, y: -1.6, width: 8.8, height: 6.4, rx: 0.5 }),
   s("rect", { class: "usb-mouth", x: cx - 3, y: -1.6, width: 6, height: 1.6 }),
 ];
+
+/** 下の端から差し込む USB コネクタ。edge は基板の下端の y */
+export const usbBottom = (cx: number, edge: number): Child => [
+  s("rect", { class: "usb", x: n(cx - 4), y: n(edge - 4.4), width: 8, height: 5.6, rx: 0.5 }),
+  s("rect", { class: "usb-mouth", x: n(cx - 2.8), y: n(edge - 0.2), width: 5.6, height: 1.4 }),
+];
+
+/** 下の端から差し込む LAN の RJ45 コネクタ */
+export const rj45 = (cx: number, top: number, bottom: number): Child => {
+  const width = 16.6;
+  const contacts = Array.from({ length: 8 }, (_, i) =>
+    s("rect", { class: "rj45-contact", x: n(cx - 3.78 + i * 1.02), y: n(bottom - 4.6), width: 0.42, height: 1.9 }),
+  );
+  return [
+    s("rect", { class: "usb", x: n(cx - width / 2), y: n(top), width, height: n(bottom - top), rx: 0.5 }),
+    s("rect", { class: "usb-mouth", x: n(cx - 5.9), y: n(bottom - 5), width: 11.8, height: 5 }),
+    contacts,
+  ];
+};
 
 export const silk = (text: string, x: number, y: number, anchor: "start" | "middle" | "end", small = false): Child =>
   s("text", { class: small ? "silk silk-small" : "silk", x: n(x), y: n(y), "text-anchor": anchor }, text);

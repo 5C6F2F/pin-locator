@@ -31,10 +31,13 @@ export type ConnectorGeometry = {
   readonly nameX: Readonly<Record<Column, number>> | null;
 };
 
+/** 押しボタンの大きさと、名前を書く位置 */
+export type ControlLook = { readonly size: number; readonly label: "below" | "right" };
+
 /** 基板の部品を描くときに、ボードごとの違いを埋める道具 */
 export type PartKit = {
   readonly marking: readonly string[];
-  readonly control: (id: string, cx: number, cy: number) => Child;
+  readonly control: (id: string, cx: number, cy: number, look?: ControlLook) => Child;
 };
 
 export type BoardLayout = {
@@ -53,8 +56,10 @@ export type BoardLayout = {
   readonly drawParts: (kit: PartKit) => Child;
   /** 表と裏の両方に見えるもの（切り離し用の溝など） */
   readonly drawSlots: () => Child;
-  /** 裏面に書く「裏面」の文字の y */
-  readonly watermarkY: number;
+  /** 裏面の図の中央に書く「裏面」の文字 */
+  readonly watermark: { readonly y: number; readonly size: number; readonly noteSize: number; readonly note: readonly string[] };
+  /** 文字が読めるように保つ、1 mm あたりの画素数の下限。narrow はスマートフォンなどの狭い画面 */
+  readonly minScale: { readonly wide: number; readonly narrow: number };
 };
 
 /** 基板の端から、ラベルの列までの距離 */

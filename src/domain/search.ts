@@ -52,15 +52,26 @@ const CATEGORY_ALIASES: Readonly<Record<string, readonly Category[]>> = {
   SPI: ["spi"],
   I2C: ["i2c"],
   CAN: ["can"],
+  CANFD: ["can"],
+  FDCAN: ["can"],
   ADC: ["adc"],
   ANALOG: ["adc"],
   アナログ: ["adc"],
   DAC: ["dac"],
   USB: ["usb"],
   OTG: ["usb"],
+  ETH: ["eth"],
+  ETHERNET: ["eth"],
+  イーサネット: ["eth"],
 };
 
 /* ---------- 信号の検索 ---------- */
+
+/** H7 では ADC1_IN0 にあたる信号が ADC1_INP0 という名前になっている */
+const adcVariants = (unit: string, channel: string): readonly string[] => [
+  `ADC${unit}IN${channel}`,
+  `ADC${unit}INP${channel}`,
+];
 
 /**
  * mbed の表記（PWM2/1、ADC1/0）や UART2 のような呼び方を ST の信号名に読み替える。
@@ -70,8 +81,12 @@ const signalQueryVariants = (q: string): readonly string[] => {
   const pwm = /^PWM(\d+)(?:\/(\d*)(N?))?$/.exec(q);
   if (pwm !== null) return [`TIM${pwm[1]}CH${pwm[2] ?? ""}${pwm[3] ?? ""}`];
   const adc = /^ADC(\d)\/(\d+)$/.exec(q);
-  if (adc !== null) return [`ADC${adc[1]}IN${adc[2]}`];
+  if (adc !== null) return adcVariants(adc[1] ?? "", adc[2] ?? "");
   const c = compact(q);
+  const adcInput = /^ADC(\d)IN(\d+)$/.exec(c);
+  if (adcInput !== null) return adcVariants(adcInput[1] ?? "", adcInput[2] ?? "");
+  // CAN FD に対応したチップでは、CAN1 が FDCAN1 という名前になっている
+  if (/^CAN\d/.test(c)) return [c, `FD${c}`];
   const serial = /^(?:SERIAL|UART)(\d.*)$/.exec(c);
   if (serial !== null) return [`UART${serial[1]}`, `USART${serial[1]}`];
   return [c];

@@ -7,9 +7,37 @@
 // 元のデータ: Copyright (c) 2020, STMicroelectronics. BSD 3-Clause License.
 // ライセンスの全文は public/third-party-notices.txt にあります。
 
-import type { McuPinSource } from "../src/data/types";
+import type { McuPin } from "../src/data/types";
 
-export const MCU_PINS = [
+export type McuPinName =
+  | "PA0"
+  | "PA1"
+  | "PA2"
+  | "PA3"
+  | "PA4"
+  | "PA5"
+  | "PA6"
+  | "PA7"
+  | "PA8"
+  | "PA9"
+  | "PA10"
+  | "PA11"
+  | "PA12"
+  | "PA13"
+  | "PA14"
+  | "PA15"
+  | "PB0"
+  | "PB3"
+  | "PB4"
+  | "PB5"
+  | "PB6"
+  | "PB7"
+  | "PB8"
+  | "PF0"
+  | "PF1"
+  | "PG10";
+
+export const MCU_PINS: readonly McuPin<McuPinName>[] = [
   {
     name: "PA0",
     position: 5,
@@ -422,4 +450,4 @@ export const MCU_PINS = [
       { name: "RCC_MCO", af: 0 },
     ],
   },
-] as const satisfies readonly McuPinSource[];
+];
