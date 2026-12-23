@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""STM32F446RE (LQFP64) のピンと機能の対応表を TypeScript に書き出す。
+"""ボードごとに、マイコンのピンと機能の対応表を TypeScript に書き出す。
 
 出典は ST が公開している STM32_open_pin_data（STM32CubeMX と同じデータ）。
 コミットを固定しているので、同じ入力からは同じ出力になる。
 
-    python3 tools/gen_mcu_data.py                 # GitHub から取得して生成
-    python3 tools/gen_mcu_data.py --mcu a.xml --gpio b.xml   # 手元のファイルから生成
+    python3 tools/gen_mcu_data.py                  # すべてのボードを GitHub から取得して生成
+    python3 tools/gen_mcu_data.py nucleo-g431kb    # 1 つのボードだけ生成
+    python3 tools/gen_mcu_data.py nucleo-g431kb --mcu a.xml --gpio b.xml   # 手元のファイルから生成
 
-- AF 番号のある機能は GPIO-STM32F446_gpio_v1_0_Modes.xml から取る。
-- AF を持たない機能（ADC 入力、DAC 出力、発振子、WKUP など）は
-  STM32F446R(C-E)Tx.xml の Signal から取る。
-- EXTI 経由のトリガ（ADC1_EXTI15 など）と GPIO 自体は載せない。
+- AF 番号のある機能は mcu/IP/GPIO-*_Modes.xml から取る。
+- AF を持たない機能（ADC 入力、DAC 出力、発振子、WKUP など）は mcu/STM32*.xml の Signal から取る。
+- GPIO 自体、EXTI 経由のトリガ（ADC1_EXTI15 など）、ほぼすべてのピンにある EVENTOUT は載せない。
+
+ボードを足すときは SOURCES に 1 件加える。
 """
 
 from __future__ import annotations
@@ -27,15 +29,30 @@ from typing import Final
 
 SOURCE_REPO: Final = "STMicroelectronics/STM32_open_pin_data"
 SOURCE_COMMIT: Final = "45c04599e2e0a788c5ed9b6218dc5a28a36041f7"
-MCU_PATH: Final = "mcu/STM32F446R(C-E)Tx.xml"
-GPIO_PATH: Final = "mcu/IP/GPIO-STM32F446_gpio_v1_0_Modes.xml"
 NS: Final = {"m": "http://dummy.com"}
 
-DEFAULT_OUT: Final = Path(__file__).resolve().parent.parent / "src/data/mcu.generated.ts"
+ROOT: Final = Path(__file__).resolve().parent.parent
 
 AF_PATTERN: Final = re.compile(r"^GPIO_AF(\d+)_")
-PORT_PIN_PATTERN: Final = re.compile(r"^(P[A-K]\d{1,2})")
-EXCLUDED_SIGNAL: Final = re.compile(r"^GPIO$|_EXTI\d+$")
+# H7 の PC2_C は、アナログスイッチを挟んで PC2 とつながる別の端子
+PORT_PIN_PATTERN: Final = re.compile(r"^(P[A-K]\d{1,2})(_C)?")
+EXCLUDED_SIGNAL: Final = re.compile(r"^GPIO$|^EVENTOUT$|_EXTI\d+$")
+
+
+@dataclass(frozen=True)
+class Source:
+    mcu: str
+    gpio: str
+    io_count: int
+    """パッケージの I/O ピンの数。取り違えに気づけるように確かめる"""
+
+
+SOURCES: Final[dict[str, Source]] = {
+    "nucleo-f446re": Source("mcu/STM32F446R(C-E)Tx.xml", "mcu/IP/GPIO-STM32F446_gpio_v1_0_Modes.xml", 50),
+    "nucleo-g431kb": Source("mcu/STM32G431K(6-8-B)Tx.xml", "mcu/IP/GPIO-STM32G43x_gpio_v1_0_Modes.xml", 26),
+    "nucleo-f207zg": Source("mcu/STM32F207Z(C-E-F-G)Tx.xml", "mcu/IP/GPIO-STM32F217_gpio_v1_0_Modes.xml", 114),
+    "nucleo-h723zg": Source("mcu/STM32H723ZGTx.xml", "mcu/IP/GPIO-STM32H72_gpio_v1_0_Modes.xml", 114),
+}
 
 
 class SourceError(Exception):
@@ -51,7 +68,7 @@ class Signal:
 @dataclass(frozen=True)
 class McuPin:
     name: str
-    lqfp64: int
+    position: int
     signals: tuple[Signal, ...]
 
 
@@ -78,12 +95,12 @@ def load(local: Path | None, remote: str) -> ET.Element:
         raise SourceError(f"{local or remote} を XML として読めませんでした: {err}") from err
 
 
-def port_pin_name(raw: str) -> str:
-    """'PA0-WKUP' や 'PC14-OSC32_IN' を 'PA0' や 'PC14' にする。"""
+def pad_name(raw: str) -> str:
+    """'PA0-WKUP' や 'PA13(JTMS/SWDIO)' を 'PA0' や 'PA13' にする。'PC2_C' はそのまま残す。"""
     match = PORT_PIN_PATTERN.match(raw)
     if match is None:
         raise SourceError(f"ポートピン名として解釈できません: {raw}")
-    return match.group(1)
+    return match.group(0)
 
 
 def parse_af(value: str, pin: str, signal: str) -> int:
@@ -94,9 +111,9 @@ def parse_af(value: str, pin: str, signal: str) -> int:
 
 
 def af_table(gpio_root: ET.Element) -> dict[str, dict[str, int]]:
-    """GPIO 定義から {ピン: {信号: AF 番号}} を作る。"""
+    """GPIO 定義から {端子: {信号: AF 番号}} を作る。"""
     return {
-        port_pin_name(pin.get("Name", "")): {
+        pad_name(pin.get("Name", "")): {
             sig.get("Name", ""): parse_af(
                 (sig.findtext("m:SpecificParameter/m:PossibleValue", default="", namespaces=NS)),
                 pin.get("Name", ""),
@@ -111,10 +128,10 @@ def af_table(gpio_root: ET.Element) -> dict[str, dict[str, int]]:
 
 
 def io_pins(mcu_root: ET.Element) -> list[tuple[str, int, list[str]]]:
-    """パッケージの I/O ピンを (名前, ピン番号, 信号名一覧) で返す。"""
+    """パッケージの I/O ピンを (端子名, ピン番号, 信号名一覧) で返す。"""
     return [
         (
-            port_pin_name(pin.get("Name", "")),
+            pad_name(pin.get("Name", "")),
             int(pin.get("Position", "0")),
             [s.get("Name", "") for s in pin.findall("m:Signal", NS)],
         )
@@ -123,7 +140,7 @@ def io_pins(mcu_root: ET.Element) -> list[tuple[str, int, list[str]]]:
     ]
 
 
-def build_pin(name: str, position: int, package_signals: list[str], afs: dict[str, int]) -> McuPin:
+def build_pin(pad: str, position: int, package_signals: list[str], afs: dict[str, int]) -> McuPin:
     with_af = sorted(
         (Signal(sig, af) for sig, af in afs.items() if not EXCLUDED_SIGNAL.search(sig)),
         key=lambda s: (s.af if s.af is not None else 99, s.name),
@@ -136,21 +153,23 @@ def build_pin(name: str, position: int, package_signals: list[str], afs: dict[st
         ),
         key=lambda s: s.name,
     )
-    return McuPin(name=name, lqfp64=position, signals=(*with_af, *additional))
+    return McuPin(name=pad.removesuffix("_C"), position=position, signals=(*with_af, *additional))
 
 
-def build(mcu_root: ET.Element, gpio_root: ET.Element) -> list[McuPin]:
+def build(mcu_root: ET.Element, gpio_root: ET.Element, io_count: int) -> list[McuPin]:
     afs = af_table(gpio_root)
     pins = [
-        build_pin(name, position, sigs, afs.get(name, {}))
-        for name, position, sigs in io_pins(mcu_root)
+        build_pin(pad, position, sigs, afs.get(pad, {}))
+        for pad, position, sigs in io_pins(mcu_root)
     ]
-    if len(pins) != 50:
-        raise SourceError(f"LQFP64 の I/O ピンは 50 本のはずですが {len(pins)} 本でした")
+    if len(pins) != io_count:
+        raise SourceError(f"I/O ピンは {io_count} 本のはずですが {len(pins)} 本でした")
+    if len({p.name for p in pins}) != len(pins):
+        raise SourceError("同じ名前の I/O ピンが 2 本以上あります")
     return sorted(pins, key=lambda p: (p.name[1], int(p.name[2:])))
 
 
-def render(pins: list[McuPin]) -> str:
+def render(pins: list[McuPin], source: Source) -> str:
     def signal_ts(sig: Signal) -> str:
         af = "null" if sig.af is None else str(sig.af)
         return f"{{ name: {json.dumps(sig.name)}, af: {af} }}"
@@ -160,7 +179,7 @@ def render(pins: list[McuPin]) -> str:
         return (
             "  {\n"
             f"    name: {json.dumps(pin.name)},\n"
-            f"    lqfp64: {pin.lqfp64},\n"
+            f"    position: {pin.position},\n"
             f"    signals: [\n{sigs},\n    ],\n"
             "  }"
         )
@@ -169,34 +188,47 @@ def render(pins: list[McuPin]) -> str:
     return (
         "// このファイルは tools/gen_mcu_data.py が生成します。直接編集しないでください。\n"
         f"// 出典: https://github.com/{SOURCE_REPO} @ {SOURCE_COMMIT}\n"
-        f"//   {MCU_PATH}\n"
-        f"//   {GPIO_PATH}\n"
+        f"//   {source.mcu}\n"
+        f"//   {source.gpio}\n"
         "// af が null の機能は AF レジスタを使わない機能（ADC 入力、DAC 出力、発振子など）です。\n"
         "//\n"
         "// 元のデータ: Copyright (c) 2020, STMicroelectronics. BSD 3-Clause License.\n"
         "// ライセンスの全文は public/third-party-notices.txt にあります。\n"
         "\n"
-        'import type { McuPinSource } from "./types";\n'
+        'import type { McuPinSource } from "../src/data/types";\n'
         "\n"
         f"export const MCU_PINS = [\n{body},\n] as const satisfies readonly McuPinSource[];\n"
     )
 
 
+def generate(board: str, mcu: Path | None, gpio: Path | None) -> str:
+    source = SOURCES[board]
+    pins = build(load(mcu, source.mcu), load(gpio, source.gpio), source.io_count)
+    out = ROOT / board / "mcu.generated.ts"
+    out.write_text(render(pins, source), encoding="utf-8")
+    return f"{out.relative_to(ROOT)} に {len(pins)} ピン分を書き出しました"
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mcu", type=Path, help=f"{MCU_PATH} の手元のコピー")
-    parser.add_argument("--gpio", type=Path, help=f"{GPIO_PATH} の手元のコピー")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("boards", nargs="*", metavar="board", help=f"省略するとすべて。{', '.join(SOURCES)}")
+    parser.add_argument("--mcu", type=Path, help="mcu/STM32*.xml の手元のコピー")
+    parser.add_argument("--gpio", type=Path, help="mcu/IP/GPIO-*_Modes.xml の手元のコピー")
     args = parser.parse_args(argv)
 
-    try:
-        pins = build(load(args.mcu, MCU_PATH), load(args.gpio, GPIO_PATH))
-    except SourceError as err:
-        print(f"error: {err}", file=sys.stderr)
-        return 1
+    boards: list[str] = args.boards or list(SOURCES)
+    unknown = [b for b in boards if b not in SOURCES]
+    if unknown:
+        parser.error(f"知らないボードです: {', '.join(unknown)}")
+    if (args.mcu or args.gpio) and len(boards) != 1:
+        parser.error("--mcu と --gpio は、ボードを 1 つだけ指定したときに使えます")
 
-    args.out.write_text(render(pins), encoding="utf-8")
-    print(f"{args.out} に {len(pins)} ピン分を書き出しました")
+    for board in boards:
+        try:
+            print(generate(board, args.mcu, args.gpio))
+        except (SourceError, OSError) as err:
+            print(f"error: {board}: {err}", file=sys.stderr)
+            return 1
     return 0
 
 
