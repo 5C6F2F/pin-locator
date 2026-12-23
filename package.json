@@ -1,5 +1,5 @@
 {
-  "name": "nucleo-f446re-pin-locator",
+  "name": "pin-locator",
   "private": true,
   "license": "MIT",
   "version": "0.1.0",

@@ -1,5 +1,5 @@
-Third-party notices for NUCLEO-F446RE Pin Locator
-=================================================
+Third-party notices for Nucleo Pin Locator
+==========================================
 
 The pin locator itself is released under the MIT License (see LICENSE in the
 source repository). The following third-party data and fonts are included in
@@ -11,7 +11,7 @@ the source code or in the published site, under their own licenses.
 
 Source: https://github.com/STMicroelectronics/STM32_open_pin_data
 Used for: pin functions and alternate function numbers
-          (src/data/mcu.generated.ts is generated from this data)
+          (nucleo-*/mcu.generated.ts are generated from this data)
 
 BSD 3-Clause License
 

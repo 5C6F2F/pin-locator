@@ -1,8 +1,8 @@
 {
-  "name": "nucleo-f446re-pin-locator",
+  "name": "pin-locator",
   "dockerComposeFile": "./docker-compose.yml",
-  "service": "nucleo-f446re-pin-locator",
-  "workspaceFolder": "/nucleo-f446re-pin-locator",
+  "service": "pin-locator",
+  "workspaceFolder": "/pin-locator",
   "postCreateCommand": "npm ci",
   "forwardPorts": [
     5173,

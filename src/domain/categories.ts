@@ -7,7 +7,9 @@ export type Category =
   | "can"
   | "adc"
   | "dac"
+  | "analog"
   | "usb"
+  | "eth"
   | "system"
   | "other";
 
@@ -20,7 +22,9 @@ export const CATEGORY_ORDER: readonly Category[] = [
   "can",
   "adc",
   "dac",
+  "analog",
   "usb",
+  "eth",
   "system",
   "other",
 ];
@@ -34,22 +38,27 @@ export const CATEGORY_LABEL: Readonly<Record<Category, string>> = {
   can: "CAN",
   adc: "ADC",
   dac: "DAC",
+  analog: "アナログ",
   usb: "USB",
+  eth: "Ethernet",
   system: "システム",
   other: "その他",
 };
 
 const RULES: readonly (readonly [RegExp, Category])[] = [
   [/^TIM\d+_CH\d+N?$/, "pwm"],
-  [/^TIM\d+_/, "timer"],
-  [/^US?ART\d+_/, "uart"],
+  [/^(LP)?TIM\d+_/, "timer"],
+  [/^(LPU|US?)ART\d+_/, "uart"],
   [/^(SPI\d+|I2S\d*)_/, "spi"],
   [/^(FMP)?I2C\d+_/, "i2c"],
-  [/^CAN\d+_/, "can"],
-  [/^ADC\d+_IN\d+$/, "adc"],
-  [/^DAC_OUT\d+$/, "dac"],
+  [/^(FD)?CAN\d+_/, "can"],
+  // H7 は差動入力の正と負を INP と INN で分ける
+  [/^ADC\d+_IN[NP]?\d+$/, "adc"],
+  [/^DAC\d*_OUT\d+$/, "dac"],
+  [/^(COMP|OPAMP)\d+_/, "analog"],
   [/^USB_/, "usb"],
-  [/^(SYS|RCC|RTC)_/, "system"],
+  [/^ETH_/, "eth"],
+  [/^(SYS|RCC|RTC|PWR|CRS|DEBUG)_/, "system"],
 ];
 
 export const categoryOf = (signal: string): Category =>

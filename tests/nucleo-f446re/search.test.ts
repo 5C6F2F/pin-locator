@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { search, type Hit } from "../src/domain/search";
-import { INITIAL_STATE, reduce, stateFromSearchParams, stateToSearchParams } from "../src/domain/state";
+import { NUCLEO_F446RE } from "../../nucleo-f446re/board";
+import { createBoardModel } from "../../src/domain/board-model";
+import { search as searchBoard, type Hit, type SearchResult } from "../../src/domain/search";
+import {
+  INITIAL_STATE,
+  reduce as reduceState,
+  stateFromSearchParams as stateFromParams,
+  stateToSearchParams,
+  type Action,
+  type AppState,
+} from "../../src/domain/state";
+
+const model = createBoardModel(NUCLEO_F446RE);
+const search = (q: string): SearchResult => searchBoard(model, q);
+const reduce = (state: AppState, action: Action): AppState => reduceState(model, state, action);
+const stateFromSearchParams = (params: URLSearchParams): AppState => stateFromParams(model, params);
 
 const targets = (q: string): readonly string[] =>
   search(q).hits.flatMap((h: Hit) => {

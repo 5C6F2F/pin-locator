@@ -1,8 +1,8 @@
 # パスは公開時のもの（assets.base_path を含めた形）で書く
-/nucleo-f446re-pin-locator/assets/*
+/tools/pin-locator/assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-/nucleo-f446re-pin-locator/*
+/tools/pin-locator/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()

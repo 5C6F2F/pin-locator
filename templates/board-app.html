@@ -1,0 +1,65 @@
+<header class="topbar">
+      <div class="heading">
+        <a class="boards-link" href="../">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M10 3L5 8l5 5" />
+          </svg>
+          <span>ボード一覧</span>
+        </a>
+        <h1 class="title">
+          <span class="title-board">{{name}}</span>
+          <span class="title-tool">ピンロケーター</span>
+        </h1>
+      </div>
+      <div class="controls">
+        <fieldset class="segmented" id="face-control">
+          <legend>見る面</legend>
+          <label><input type="radio" name="face" value="top" checked /><span>表面</span></label>
+          <label><input type="radio" name="face" value="bottom" /><span>裏面</span></label>
+        </fieldset>
+        <fieldset class="segmented" id="count-control">
+          <legend>数える向き</legend>
+          <label><input type="radio" name="count" value="top" checked /><span>上から</span></label>
+          <label><input type="radio" name="count" value="bottom" /><span>下から</span></label>
+        </fieldset>
+        <!-- include theme-control.html -->
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage" id="stage" aria-label="基板の図（上が USB コネクタ側）"></section>
+
+      <aside class="panel">
+        <div class="finder">
+          <form class="search-form" role="search" id="search-form">
+            <label class="search-label" for="q">ピンを探す</label>
+            <div class="search-field">
+              <input
+                id="q"
+                name="q"
+                type="search"
+                inputmode="search"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="{{placeholder}}"
+              />
+              <kbd class="search-key" aria-hidden="true">/</kbd>
+              <button type="button" class="search-clear" id="clear" aria-label="検索語を消す">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+              </button>
+            </div>
+            <div class="filters" id="filters" aria-label="機能で絞り込む"></div>
+          </form>
+          <div class="results-wrap" id="results" aria-live="polite"></div>
+        </div>
+        <div class="detail-scroll" id="detail-scroll">
+          <div class="detail-wrap" id="detail" aria-live="polite"></div>
+          <footer class="colophon">
+            <p>{{sources}}基板の図は実物を簡略化して描いたものです。</p>
+            <p>STMicroelectronics とは関係のない非公式のツールです。</p>
+            <p><a href="../third-party-notices.txt">使っているデータとフォントのライセンス</a></p>
+          </footer>
+        </div>
+      </aside>
+    </main>

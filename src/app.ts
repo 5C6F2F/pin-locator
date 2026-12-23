@@ -2,23 +2,18 @@ import "@fontsource/barlow-semi-condensed/latin-500.css";
 import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "./styles/main.css";
 
-import { locationsOf, search, type Hit, type Target } from "./domain/search";
+import type { BoardDefinition, Target } from "./data/board";
+import { createBoardModel, sameTarget, targetOfLocation, type BoardModel } from "./domain/board-model";
 import type { Location } from "./domain/locations";
-import {
-  reduce,
-  sameTarget,
-  stateFromSearchParams,
-  stateToSearchParams,
-  type Action,
-  type AppState,
-} from "./domain/state";
+import { search, type Hit } from "./domain/search";
+import { reduce, stateFromSearchParams, stateToSearchParams, type Action, type AppState } from "./domain/state";
 import { renderBoard } from "./view/board-svg";
 import { byId, h } from "./view/dom";
+import { loadJapaneseFont } from "./view/fonts";
 import { renderDetail, renderResults, type SidebarHandlers } from "./view/sidebar";
-import { applyTheme, isThemeChoice, readTheme, saveTheme } from "./view/theme";
+import { setUpThemeControl, syncRadios } from "./view/theme-control";
+import { setUpTips } from "./view/tip";
 
-// PWM ではなく TIM にしておくと、続けて 1 を打てば TIM1 に絞り込める
-const FILTERS: readonly string[] = ["TIM", "UART", "SPI", "I2C", "CAN", "ADC", "DAC", "USB"];
 const NARROW = window.matchMedia("(max-width: 980px)");
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -30,17 +25,6 @@ const filters = byId("filters", HTMLDivElement);
 const results = byId("results", HTMLDivElement);
 const detail = byId("detail", HTMLDivElement);
 const detailScroll = byId("detail-scroll", HTMLDivElement);
-
-const targetOfLocation = (loc: Location): Target => {
-  switch (loc.net.kind) {
-    case "io":
-      return { kind: "pin", pin: loc.net.pin };
-    case "fixed":
-      return { kind: "fixed", net: loc.net.net };
-    case "nc":
-      return { kind: "nc" };
-  }
-};
 
 const firstTarget = (hits: readonly Hit[]): Target | null => {
   const [first] = hits;
@@ -102,14 +86,18 @@ type Store = {
   readonly dispatch: (action: Action) => void;
 };
 
-const createStore = (initial: AppState, onChange: (next: AppState, prev: AppState | null) => void): Store => {
+const createStore = (
+  initial: AppState,
+  step: (state: AppState, action: Action) => AppState,
+  onChange: (next: AppState, prev: AppState | null) => void,
+): Store => {
   let current = initial;
   onChange(current, null);
   return {
     get: () => current,
     dispatch: (action) => {
       const prev = current;
-      current = reduce(prev, action);
+      current = step(prev, action);
       onChange(current, prev);
     },
   };
@@ -123,23 +111,18 @@ const syncUrl = (state: AppState): void => {
   }
 };
 
-const syncRadios = (name: string, value: string): void => {
-  document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((radio) => {
-    radio.checked = radio.value === value;
-  });
-};
-
 const render =
-  (handlers: () => SidebarHandlers) =>
+  (model: BoardModel, handlers: () => SidebarHandlers) =>
   (state: AppState, prev: AppState | null): void => {
-    const result = search(state.query);
-    const selected = new Set(state.selected === null ? [] : locationsOf(state.selected).map((l) => l.key));
+    const result = search(model, state.query);
+    const selected = new Set(state.selected === null ? [] : model.locationsOf(state.selected).map((l) => l.key));
     const selectionChanged = prev === null || !sameTarget(prev.selected, state.selected);
     const animateCount = !REDUCED_MOTION.matches && (selectionChanged || prev.countFrom !== state.countFrom);
     const scroll = { left: stage.scrollLeft, top: stage.scrollTop };
 
     stage.replaceChildren(
       renderBoard({
+        model,
         face: state.face,
         countFrom: state.countFrom,
         marks: result.marks,
@@ -154,13 +137,13 @@ const render =
     stage.scrollTop = scroll.top;
 
     // 狭い画面では図の一部しか見えないので、選んだピンを枠の中央へ寄せる
-    const [firstLocation] = state.selected === null ? [] : locationsOf(state.selected);
+    const [firstLocation] = state.selected === null ? [] : model.locationsOf(state.selected);
     if (selectionChanged && firstLocation !== undefined) {
       window.requestAnimationFrame(() => centerInStage(firstLocation));
     }
 
-    results.replaceChildren(renderResults(result, state.query, state.selected, handlers()));
-    detail.replaceChildren(renderDetail(state.selected, state.countFrom, handlers()));
+    results.replaceChildren(renderResults(model, result, state.query, state.selected, handlers()));
+    detail.replaceChildren(renderDetail(model, state.selected, state.countFrom, handlers()));
     if (selectionChanged) detailScroll.scrollTop = 0;
 
     if (input.value !== state.query) input.value = state.query;
@@ -174,26 +157,14 @@ const render =
 
 /* ---------- 起動 ---------- */
 
-/**
- * 日本語フォントの @font-face は文字の範囲ごとに分かれていて CSS だけで 200 KB を超える。
- * 最初の描画を待たせないよう後から読み込み、届くまではシステムのフォントで表示する。
- */
-const loadJapaneseFont = (): void => {
-  Promise.all([import("@fontsource/biz-udpgothic/400.css"), import("@fontsource/biz-udpgothic/700.css")]).catch(
-    (error: unknown) => {
-      console.warn("日本語フォントを読み込めませんでした。システムのフォントで表示します", error);
-    },
-  );
-};
-
-const start = (): void => {
+export const startApp = (board: BoardDefinition): void => {
   loadJapaneseFont();
-  const theme = readTheme();
-  applyTheme(theme);
-  syncRadios("theme", theme);
+  setUpThemeControl();
+  setUpTips();
+  const model = createBoardModel(board);
 
   filters.replaceChildren(
-    ...FILTERS.map((f) =>
+    ...board.filters.map((f) =>
       h("button", { type: "button", class: "filter", value: f, "aria-pressed": "false", onclick: () => store.dispatch({ type: "query", query: f }) }, f),
     ),
   );
@@ -207,7 +178,11 @@ const start = (): void => {
     onReveal: reveal,
   });
 
-  const store = createStore(stateFromSearchParams(new URLSearchParams(window.location.search)), render(handlers));
+  const store = createStore(
+    stateFromSearchParams(model, new URLSearchParams(window.location.search)),
+    (state, action) => reduce(model, state, action),
+    render(model, handlers),
+  );
 
   input.addEventListener("input", () => store.dispatch({ type: "query", query: input.value }));
   clear.addEventListener("click", () => {
@@ -216,7 +191,7 @@ const start = (): void => {
   });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const target = firstTarget(search(store.get().query).hits);
+    const target = firstTarget(search(model, store.get().query).hits);
     if (target !== null) store.dispatch({ type: "select", target });
   });
   input.addEventListener("keydown", (event) => {
@@ -245,13 +220,4 @@ const start = (): void => {
       store.dispatch({ type: "countFrom", countFrom: radio.value === "bottom" ? "bottom" : "top" }),
     ),
   );
-  document.querySelectorAll<HTMLInputElement>('input[name="theme"]').forEach((radio) =>
-    radio.addEventListener("change", () => {
-      if (!isThemeChoice(radio.value)) return;
-      applyTheme(radio.value);
-      saveTheme(radio.value);
-    }),
-  );
 };
-
-start();

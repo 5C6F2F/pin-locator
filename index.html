@@ -1,83 +1,64 @@
 <!doctype html>
 <html lang="ja">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NUCLEO-F446RE ピンロケーター</title>
+    <!-- include head.html -->
+    <title>Nucleo ピンロケーター</title>
     <meta
       name="description"
-      content="NUCLEO-F446RE のピンが基板のどこにあるか、PWM・UART・CAN などの機能がどのピンに割り当てられているかを図で探せます。"
+      content="ST の Nucleo ボードのピンが基板のどこにあるか、どの機能が割り当てられているかを図で探せます。NUCLEO-G431KB、F446RE、F207ZG、H723ZG に対応しています。"
     />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <script src="/theme-init.js"></script>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="./src/home.ts"></script>
   </head>
-  <body>
+  <body class="home">
     <header class="topbar">
       <h1 class="title">
-        <span class="title-board">NUCLEO-F446RE</span>
+        <span class="title-board">Nucleo</span>
         <span class="title-tool">ピンロケーター</span>
       </h1>
       <div class="controls">
-        <fieldset class="segmented" id="face-control">
-          <legend>見る面</legend>
-          <label><input type="radio" name="face" value="top" checked /><span>表面</span></label>
-          <label><input type="radio" name="face" value="bottom" /><span>裏面</span></label>
-        </fieldset>
-        <fieldset class="segmented" id="count-control">
-          <legend>数える向き</legend>
-          <label><input type="radio" name="count" value="top" checked /><span>上から</span></label>
-          <label><input type="radio" name="count" value="bottom" /><span>下から</span></label>
-        </fieldset>
-        <fieldset class="segmented" id="theme-control">
-          <legend>配色</legend>
-          <label><input type="radio" name="theme" value="system" checked /><span>自動</span></label>
-          <label><input type="radio" name="theme" value="light" /><span>ライト</span></label>
-          <label><input type="radio" name="theme" value="dark" /><span>ダーク</span></label>
-        </fieldset>
+        <!-- include theme-control.html -->
       </div>
     </header>
 
-    <main class="layout">
-      <section class="stage" id="stage" aria-label="基板の図（上が USB コネクタ側）"></section>
-
-      <aside class="panel">
-        <div class="finder">
-          <form class="search-form" role="search" id="search-form">
-            <label class="search-label" for="q">ピンを探す</label>
-            <div class="search-field">
-              <input
-                id="q"
-                name="q"
-                type="search"
-                inputmode="search"
-                autocomplete="off"
-                autocapitalize="characters"
-                spellcheck="false"
-                placeholder="PA5、D13、CN7-21、CAN など"
-              />
-              <kbd class="search-key" aria-hidden="true">/</kbd>
-              <button type="button" class="search-clear" id="clear" aria-label="検索語を消す">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-              </button>
-            </div>
-            <div class="filters" id="filters" aria-label="機能で絞り込む"></div>
-          </form>
-          <div class="results-wrap" id="results" aria-live="polite"></div>
-        </div>
-        <div class="detail-scroll" id="detail-scroll">
-          <div class="detail-wrap" id="detail" aria-live="polite"></div>
-          <footer class="colophon">
-            <p>
-              ボードの配線は UM1724 Rev 17、電気的特性は DS10693 Rev 11、機能と AF 番号は ST の
-              STM32_open_pin_data をもとにしています。基板の図は実物を簡略化して描いたものです。
-            </p>
-            <p>STMicroelectronics とは関係のない非公式のツールです。</p>
-            <p><a href="third-party-notices.txt">使っているデータとフォントのライセンス</a></p>
-          </footer>
-        </div>
-      </aside>
+    <main class="shelf-mat">
+      <p class="shelf-lead">ボードを選ぶと、ピンの場所と機能を探せます。</p>
+      <!-- 小さい順に並べる。図は src/home.ts が data-board を見て描く -->
+      <ul class="shelf">
+        <li>
+          <a class="shelf-board is-nucleo-32" href="./nucleo-g431kb/">
+            <span class="shelf-figure" data-board="nucleo-g431kb"></span>
+            <span class="shelf-name"><span class="shelf-prefix">NUCLEO-</span>G431KB</span>
+            <span class="shelf-fact">I/O 26 本</span>
+          </a>
+        </li>
+        <li>
+          <a class="shelf-board is-nucleo-64" href="./nucleo-f446re/">
+            <span class="shelf-figure" data-board="nucleo-f446re"></span>
+            <span class="shelf-name"><span class="shelf-prefix">NUCLEO-</span>F446RE</span>
+            <span class="shelf-fact">I/O 50 本</span>
+          </a>
+        </li>
+        <li>
+          <a class="shelf-board is-nucleo-144" href="./nucleo-f207zg/">
+            <span class="shelf-figure" data-board="nucleo-f207zg"></span>
+            <span class="shelf-name"><span class="shelf-prefix">NUCLEO-</span>F207ZG</span>
+            <span class="shelf-fact">I/O 114 本</span>
+          </a>
+        </li>
+        <li>
+          <a class="shelf-board is-nucleo-144" href="./nucleo-h723zg/">
+            <span class="shelf-figure" data-board="nucleo-h723zg"></span>
+            <span class="shelf-name"><span class="shelf-prefix">NUCLEO-</span>H723ZG</span>
+            <span class="shelf-fact">I/O 114 本</span>
+          </a>
+        </li>
+      </ul>
     </main>
+
+    <footer class="home-foot">
+      <p>基板はどれも同じ縮尺で、背景の点は 5 mm 間隔です。</p>
+      <p>STMicroelectronics とは関係のない非公式のツールです。</p>
+      <p><a href="./third-party-notices.txt">使っているデータとフォントのライセンス</a></p>
+    </footer>
   </body>
 </html>

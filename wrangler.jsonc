@@ -1,19 +1,17 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "nucleo-f446re-pin-locator",
+  "name": "pin-locator",
   "compatibility_date": "2026-12-16",
   // 静的ファイルだけを配信する Worker。スクリプトは持たない。
   "assets": {
     "directory": "./dist",
-    // 5c6f2f.com/nucleo-f446re-pin-locator/ で配信する。vite.config.ts の base と合わせる
-    "base_path": "/nucleo-f446re-pin-locator",
+    // 5c6f2f.com/tools/pin-locator/ で配信する。vite.config.ts の base と合わせる
+    "base_path": "/tools/pin-locator",
     "not_found_handling": "404-page"
   },
-  // ドメインの他のパスは別のサイトが使っているので、このパスだけを受け持つ
-  "routes": [
-    { "pattern": "5c6f2f.com/nucleo-f446re-pin-locator", "zone_name": "5c6f2f.com" },
-    { "pattern": "5c6f2f.com/nucleo-f446re-pin-locator/*", "zone_name": "5c6f2f.com" }
-  ],
+  // ドメインの他のパスは別のサイトが使っているので、このパスだけを受け持つ。
+  // * を / の後に置くと、/tools/pin-locator?q=… のように / のない URL がここに届かず 404 になる
+  "routes": [{ "pattern": "5c6f2f.com/tools/pin-locator*", "zone_name": "5c6f2f.com" }],
   // workers.dev には出さず、上のパスだけで公開する
   "workers_dev": false,
   "preview_urls": false

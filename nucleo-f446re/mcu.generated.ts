@@ -7,12 +7,64 @@
 // 元のデータ: Copyright (c) 2020, STMicroelectronics. BSD 3-Clause License.
 // ライセンスの全文は public/third-party-notices.txt にあります。
 
-import type { McuPinSource } from "./types";
+import type { McuPin } from "../src/data/types";
 
-export const MCU_PINS = [
+export type McuPinName =
+  | "PA0"
+  | "PA1"
+  | "PA2"
+  | "PA3"
+  | "PA4"
+  | "PA5"
+  | "PA6"
+  | "PA7"
+  | "PA8"
+  | "PA9"
+  | "PA10"
+  | "PA11"
+  | "PA12"
+  | "PA13"
+  | "PA14"
+  | "PA15"
+  | "PB0"
+  | "PB1"
+  | "PB2"
+  | "PB3"
+  | "PB4"
+  | "PB5"
+  | "PB6"
+  | "PB7"
+  | "PB8"
+  | "PB9"
+  | "PB10"
+  | "PB12"
+  | "PB13"
+  | "PB14"
+  | "PB15"
+  | "PC0"
+  | "PC1"
+  | "PC2"
+  | "PC3"
+  | "PC4"
+  | "PC5"
+  | "PC6"
+  | "PC7"
+  | "PC8"
+  | "PC9"
+  | "PC10"
+  | "PC11"
+  | "PC12"
+  | "PC13"
+  | "PC14"
+  | "PC15"
+  | "PD2"
+  | "PH0"
+  | "PH1";
+
+export const MCU_PINS: readonly McuPin<McuPinName>[] = [
   {
     name: "PA0",
-    lqfp64: 14,
+    position: 14,
     signals: [
       { name: "TIM2_CH1", af: 1 },
       { name: "TIM2_ETR", af: 1 },
@@ -29,7 +81,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA1",
-    lqfp64: 15,
+    position: 15,
     signals: [
       { name: "TIM2_CH2", af: 1 },
       { name: "TIM5_CH2", af: 2 },
@@ -44,7 +96,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA2",
-    lqfp64: 16,
+    position: 16,
     signals: [
       { name: "TIM2_CH3", af: 1 },
       { name: "TIM5_CH3", af: 2 },
@@ -58,7 +110,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA3",
-    lqfp64: 17,
+    position: 17,
     signals: [
       { name: "TIM2_CH4", af: 1 },
       { name: "TIM5_CH4", af: 2 },
@@ -73,7 +125,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA4",
-    lqfp64: 20,
+    position: 20,
     signals: [
       { name: "I2S1_WS", af: 5 },
       { name: "SPI1_NSS", af: 5 },
@@ -89,7 +141,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA5",
-    lqfp64: 21,
+    position: 21,
     signals: [
       { name: "TIM2_CH1", af: 1 },
       { name: "TIM2_ETR", af: 1 },
@@ -104,7 +156,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA6",
-    lqfp64: 22,
+    position: 22,
     signals: [
       { name: "TIM1_BKIN", af: 1 },
       { name: "TIM3_CH1", af: 2 },
@@ -119,7 +171,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA7",
-    lqfp64: 23,
+    position: 23,
     signals: [
       { name: "TIM1_CH1N", af: 1 },
       { name: "TIM3_CH2", af: 2 },
@@ -134,7 +186,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA8",
-    lqfp64: 41,
+    position: 41,
     signals: [
       { name: "RCC_MCO_1", af: 0 },
       { name: "TIM1_CH1", af: 1 },
@@ -145,7 +197,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA9",
-    lqfp64: 42,
+    position: 42,
     signals: [
       { name: "TIM1_CH2", af: 1 },
       { name: "I2C3_SMBA", af: 4 },
@@ -159,7 +211,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA10",
-    lqfp64: 43,
+    position: 43,
     signals: [
       { name: "TIM1_CH3", af: 1 },
       { name: "USART1_RX", af: 7 },
@@ -169,7 +221,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA11",
-    lqfp64: 44,
+    position: 44,
     signals: [
       { name: "TIM1_CH4", af: 1 },
       { name: "USART1_CTS", af: 7 },
@@ -179,7 +231,7 @@ export const MCU_PINS = [
   },
   {
     name: "PA12",
-    lqfp64: 45,
+    position: 45,
     signals: [
       { name: "TIM1_ETR", af: 1 },
       { name: "USART1_RTS", af: 7 },
@@ -190,21 +242,21 @@ export const MCU_PINS = [
   },
   {
     name: "PA13",
-    lqfp64: 46,
+    position: 46,
     signals: [
       { name: "SYS_JTMS-SWDIO", af: 0 },
     ],
   },
   {
     name: "PA14",
-    lqfp64: 49,
+    position: 49,
     signals: [
       { name: "SYS_JTCK-SWCLK", af: 0 },
     ],
   },
   {
     name: "PA15",
-    lqfp64: 50,
+    position: 50,
     signals: [
       { name: "SYS_JTDI", af: 0 },
       { name: "TIM2_CH1", af: 1 },
@@ -219,7 +271,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB0",
-    lqfp64: 26,
+    position: 26,
     signals: [
       { name: "TIM1_CH2N", af: 1 },
       { name: "TIM3_CH3", af: 2 },
@@ -235,7 +287,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB1",
-    lqfp64: 27,
+    position: 27,
     signals: [
       { name: "TIM1_CH3N", af: 1 },
       { name: "TIM3_CH4", af: 2 },
@@ -248,7 +300,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB2",
-    lqfp64: 28,
+    position: 28,
     signals: [
       { name: "TIM2_CH4", af: 1 },
       { name: "SAI1_SD_A", af: 6 },
@@ -261,7 +313,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB3",
-    lqfp64: 55,
+    position: 55,
     signals: [
       { name: "SYS_JTDO-SWO", af: 0 },
       { name: "TIM2_CH2", af: 1 },
@@ -274,7 +326,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB4",
-    lqfp64: 56,
+    position: 56,
     signals: [
       { name: "SYS_JTRST", af: 0 },
       { name: "TIM3_CH1", af: 2 },
@@ -287,7 +339,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB5",
-    lqfp64: 57,
+    position: 57,
     signals: [
       { name: "TIM3_CH2", af: 2 },
       { name: "I2C1_SMBA", af: 4 },
@@ -303,7 +355,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB6",
-    lqfp64: 58,
+    position: 58,
     signals: [
       { name: "TIM4_CH1", af: 2 },
       { name: "CEC", af: 3 },
@@ -317,7 +369,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB7",
-    lqfp64: 59,
+    position: 59,
     signals: [
       { name: "TIM4_CH2", af: 2 },
       { name: "I2C1_SDA", af: 4 },
@@ -329,7 +381,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB8",
-    lqfp64: 61,
+    position: 61,
     signals: [
       { name: "TIM2_CH1", af: 1 },
       { name: "TIM2_ETR", af: 1 },
@@ -343,7 +395,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB9",
-    lqfp64: 62,
+    position: 62,
     signals: [
       { name: "TIM2_CH2", af: 1 },
       { name: "TIM4_CH4", af: 2 },
@@ -359,7 +411,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB10",
-    lqfp64: 29,
+    position: 29,
     signals: [
       { name: "TIM2_CH3", af: 1 },
       { name: "I2C2_SCL", af: 4 },
@@ -372,7 +424,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB12",
-    lqfp64: 33,
+    position: 33,
     signals: [
       { name: "TIM1_BKIN", af: 1 },
       { name: "I2C2_SMBA", af: 4 },
@@ -387,7 +439,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB13",
-    lqfp64: 34,
+    position: 34,
     signals: [
       { name: "TIM1_CH1N", af: 1 },
       { name: "I2S2_CK", af: 5 },
@@ -400,7 +452,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB14",
-    lqfp64: 35,
+    position: 35,
     signals: [
       { name: "TIM1_CH2N", af: 1 },
       { name: "TIM8_CH2N", af: 3 },
@@ -412,7 +464,7 @@ export const MCU_PINS = [
   },
   {
     name: "PB15",
-    lqfp64: 36,
+    position: 36,
     signals: [
       { name: "RTC_REFIN", af: 0 },
       { name: "TIM1_CH3N", af: 1 },
@@ -425,7 +477,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC0",
-    lqfp64: 8,
+    position: 8,
     signals: [
       { name: "SAI1_MCLK_B", af: 6 },
       { name: "USB_OTG_HS_ULPI_STP", af: 10 },
@@ -437,7 +489,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC1",
-    lqfp64: 9,
+    position: 9,
     signals: [
       { name: "I2S3_SD", af: 5 },
       { name: "SPI3_MOSI", af: 5 },
@@ -451,7 +503,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC2",
-    lqfp64: 10,
+    position: 10,
     signals: [
       { name: "SPI2_MISO", af: 5 },
       { name: "USB_OTG_HS_ULPI_DIR", af: 10 },
@@ -463,7 +515,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC3",
-    lqfp64: 11,
+    position: 11,
     signals: [
       { name: "I2S2_SD", af: 5 },
       { name: "SPI2_MOSI", af: 5 },
@@ -476,7 +528,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC4",
-    lqfp64: 24,
+    position: 24,
     signals: [
       { name: "I2S1_MCK", af: 5 },
       { name: "SPDIFRX_IN2", af: 8 },
@@ -487,7 +539,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC5",
-    lqfp64: 25,
+    position: 25,
     signals: [
       { name: "USART3_RX", af: 7 },
       { name: "SPDIFRX_IN3", af: 8 },
@@ -498,7 +550,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC6",
-    lqfp64: 37,
+    position: 37,
     signals: [
       { name: "TIM3_CH1", af: 2 },
       { name: "TIM8_CH1", af: 3 },
@@ -511,7 +563,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC7",
-    lqfp64: 38,
+    position: 38,
     signals: [
       { name: "TIM3_CH2", af: 2 },
       { name: "TIM8_CH2", af: 3 },
@@ -527,7 +579,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC8",
-    lqfp64: 39,
+    position: 39,
     signals: [
       { name: "SYS_TRACED0", af: 0 },
       { name: "TIM3_CH3", af: 2 },
@@ -540,7 +592,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC9",
-    lqfp64: 40,
+    position: 40,
     signals: [
       { name: "RCC_MCO_2", af: 0 },
       { name: "TIM3_CH4", af: 2 },
@@ -555,7 +607,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC10",
-    lqfp64: 51,
+    position: 51,
     signals: [
       { name: "I2S3_CK", af: 6 },
       { name: "SPI3_SCK", af: 6 },
@@ -568,7 +620,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC11",
-    lqfp64: 52,
+    position: 52,
     signals: [
       { name: "SPI3_MISO", af: 6 },
       { name: "USART3_RX", af: 7 },
@@ -580,7 +632,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC12",
-    lqfp64: 53,
+    position: 53,
     signals: [
       { name: "I2C2_SDA", af: 4 },
       { name: "I2S3_SD", af: 6 },
@@ -593,7 +645,7 @@ export const MCU_PINS = [
   },
   {
     name: "PC13",
-    lqfp64: 2,
+    position: 2,
     signals: [
       { name: "RTC_AF1", af: null },
       { name: "SYS_WKUP1", af: null },
@@ -601,21 +653,21 @@ export const MCU_PINS = [
   },
   {
     name: "PC14",
-    lqfp64: 3,
+    position: 3,
     signals: [
       { name: "RCC_OSC32_IN", af: null },
     ],
   },
   {
     name: "PC15",
-    lqfp64: 4,
+    position: 4,
     signals: [
       { name: "RCC_OSC32_OUT", af: null },
     ],
   },
   {
     name: "PD2",
-    lqfp64: 54,
+    position: 54,
     signals: [
       { name: "TIM3_ETR", af: 2 },
       { name: "UART5_RX", af: 8 },
@@ -625,16 +677,16 @@ export const MCU_PINS = [
   },
   {
     name: "PH0",
-    lqfp64: 5,
+    position: 5,
     signals: [
       { name: "RCC_OSC_IN", af: null },
     ],
   },
   {
     name: "PH1",
-    lqfp64: 6,
+    position: 6,
     signals: [
       { name: "RCC_OSC_OUT", af: null },
     ],
   },
-] as const satisfies readonly McuPinSource[];
+];

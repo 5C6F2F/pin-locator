@@ -1,6 +1,8 @@
-import { parseTargetKey, search, targetKey, type Target } from "./search";
+import type { Target } from "../data/board";
+import type { Face } from "../layouts/layout";
+import { sameTarget, targetKey, type BoardModel } from "./board-model";
+import { parseTargetKey, search } from "./search";
 
-export type Face = "top" | "bottom";
 export type CountFrom = "top" | "bottom";
 
 export type AppState = {
@@ -21,16 +23,16 @@ export type Action =
 export const INITIAL_STATE: AppState = { query: "", selected: null, face: "top", countFrom: "top" };
 
 /** 検索結果がピンや電源1つだけなら、それを選んだ状態にする */
-const autoSelect = (query: string, current: Target | null): Target | null => {
-  const { hits } = search(query);
+const autoSelect = (model: BoardModel, query: string, current: Target | null): Target | null => {
+  const { hits } = search(model, query);
   const [only] = hits;
   return hits.length === 1 && only?.kind === "target" ? only.target : current;
 };
 
-export const reduce = (state: AppState, action: Action): AppState => {
+export const reduce = (model: BoardModel, state: AppState, action: Action): AppState => {
   switch (action.type) {
     case "query":
-      return { ...state, query: action.query, selected: autoSelect(action.query, state.selected) };
+      return { ...state, query: action.query, selected: autoSelect(model, action.query, state.selected) };
     case "select":
       return { ...state, selected: action.target };
     case "toggle":
@@ -42,17 +44,14 @@ export const reduce = (state: AppState, action: Action): AppState => {
   }
 };
 
-export const sameTarget = (a: Target | null, b: Target | null): boolean =>
-  a === null || b === null ? a === b : targetKey(a) === targetKey(b);
-
 /* ---------- URL との対応 ---------- */
 
-export const stateFromSearchParams = (params: URLSearchParams): AppState => {
+export const stateFromSearchParams = (model: BoardModel, params: URLSearchParams): AppState => {
   const query = params.get("q") ?? "";
   const pin = params.get("pin");
   return {
     query,
-    selected: pin === null ? autoSelect(query, null) : parseTargetKey(pin),
+    selected: pin === null ? autoSelect(model, query, null) : parseTargetKey(model, pin),
     face: params.get("face") === "bottom" ? "bottom" : "top",
     countFrom: params.get("count") === "bottom" ? "bottom" : "top",
   };

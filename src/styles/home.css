@@ -1,0 +1,162 @@
+/*
+ * ボードの一覧。各ボードのページと同じ作業マットに、実物の大きさの比のまま基板を並べる。
+ * --mm は 1 mm あたりの長さで、基板とマットの点の間隔の両方をここから決める。
+ */
+
+body.home {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: auto;
+  min-height: 100dvh;
+}
+
+.shelf-mat {
+  /* 基板 4 枚と間隔で幅およそ 292 mm、USB と LAN のはみ出しを含めて高さ 142 mm */
+  --mm: clamp(2.4px, min(calc((100vw - 48px) / 292), calc((100svh - 292px) / 142)), 6px);
+
+  display: grid;
+  align-content: center;
+  gap: 28px;
+  padding: 24px;
+  background-color: var(--mat);
+  background-image: radial-gradient(var(--mat-dot) 1px, transparent 1.2px);
+  background-position: center;
+  background-size: calc(var(--mm) * 5) calc(var(--mm) * 5);
+}
+
+.shelf-lead {
+  margin: 0;
+  font-size: 16px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: 32px calc(var(--mm) * 20);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-board {
+  display: grid;
+  justify-items: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.shelf-board.is-nucleo-32 {
+  --w: 18.542;
+  --h: 50.292;
+}
+
+.shelf-board.is-nucleo-64 {
+  --w: 70;
+  --h: 82.5;
+}
+
+.shelf-board.is-nucleo-144 {
+  --w: 70;
+  --h: 133.34;
+}
+
+/* 図が描かれる前から場所を取り、読み込み中に並びが動かないようにする。上下の余白は renderFigure と合わせる */
+.shelf-figure {
+  display: block;
+  width: calc((var(--w) + 2) * var(--mm));
+  height: calc((var(--h) + 6.5) * var(--mm));
+}
+
+.shelf-figure .board {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  pointer-events: none;
+}
+
+/* この縮尺では読めない文字は出さない */
+.shelf-figure .silk {
+  display: none;
+}
+
+.shelf-name {
+  margin-top: 6px;
+  font-family: var(--font-tech);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.shelf-prefix {
+  color: var(--ink-3);
+}
+
+.shelf-fact {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.shelf-board:hover .pcb,
+.shelf-board:focus-visible .pcb {
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.shelf-board:hover .shelf-name,
+.shelf-board:hover .shelf-prefix {
+  color: var(--accent);
+}
+
+.shelf-board:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 8px;
+  border-radius: var(--radius-m);
+}
+
+.home-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 28px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--rule);
+  background: var(--panel);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.home-foot p {
+  margin: 0;
+  word-break: auto-phrase;
+}
+
+.home-foot a {
+  color: inherit;
+}
+
+@media (max-width: 700px) {
+  /* 2 枚ずつ並べても、大きさの比は変えない */
+  .shelf-mat {
+    --mm: clamp(1.9px, calc((100vw - 48px) / 152), 4px);
+
+    padding: 20px 12px;
+  }
+
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-items: center;
+    gap: 28px calc(var(--mm) * 8);
+  }
+
+  .shelf-name {
+    font-size: 20px;
+  }
+}

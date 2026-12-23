@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CN10, CN5, CN6, CN7, CN8, CN9, type Net } from "../src/data/board";
-import { MCU_PIN_LIST, mcuPin, ioStructure, type McuPinName } from "../src/data/mcu";
-import { LOCATIONS, locationByKey, locationsOfPin } from "../src/domain/locations";
+import { CN10, CN5, CN6, CN7, CN8, CN9, NUCLEO_F446RE, type McuPinName } from "../../nucleo-f446re/board";
+import type { Net } from "../../src/data/board";
+import { createBoardModel } from "../../src/domain/board-model";
+
+const { mcuPin, ioStructure, locationByKey, locationsOfPin, locations: LOCATIONS } = createBoardModel(NUCLEO_F446RE);
+const MCU_PIN_LIST = NUCLEO_F446RE.mcu.pins;
 
 const netAt = (pins: readonly Net[], number: number): Net => {
   const net = pins[number - 1];
