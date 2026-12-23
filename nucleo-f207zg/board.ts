@@ -45,7 +45,7 @@ const FIXED_NETS = {
     tone: "power",
     summary: "外部 5 V の入力",
     notes: [
-      info("limit", "4.75〜5.25 V、500 mA", "4.75〜5.25 V、最大 500 mA。"),
+      info("limit", "4.75〜5.25 V、500 mA", "4.75〜5.25 V を入力します。電流は最大 500 mA です。"),
       caution("jumper", "JP3 と JP1 の付け替え", "使うときは JP3 を 1-2 側（E5V）に付け替え、JP1 を外します。"),
     ],
   },
@@ -200,7 +200,7 @@ const vcp = (signal: string) =>
 const BACKUP_LIMIT = caution(
   "limit",
   "3 mA、2 MHz まで",
-  "出力の速さは 2 MHz（負荷 30 pF）までです。流し込める電流は 3 mA までで、LED を光らせるような電流は流し出せません。",
+  "出力の速さは 2 MHz（負荷 30 pF）まで、流し込む電流は 3 mA までです。LED を光らせるなど、電流を流し出す使い方はできません。",
 );
 const CRYSTAL = caution(
   "crystal",
@@ -211,7 +211,7 @@ const A4_A5 = (name: string, i2c: string) =>
   info(
     "switch",
     "A4・A5 の切り替え",
-    `既定で ${name} につながっています（SB147・SB157 が ON）。SB138・SB143 に切り替えると、${name} は ${i2c} になります。`,
+    `既定で ${name} につながっています（SB147・SB157 が ON）。SB147・SB157 を OFF、SB138・SB143 を ON にすると、${name} は ${i2c} につながります。`,
   );
 
 export const NUCLEO_F207ZG = defineBoard<McuPinName, FixedNet>({
@@ -292,7 +292,7 @@ export const NUCLEO_F207ZG = defineBoard<McuPinName, FixedNet>({
         "Ethernet の CRS_DV",
         "Ethernet の PHY につながっています（JP6 が ON）。D11 として使うときは JP6 を外します。",
       ),
-      info("switch", "D11 の切り替え", "既定で D11 につながっています（SB121 が ON）。SB122 に切り替えると、D11 は PB5 になります。"),
+      info("switch", "D11 の切り替え", "既定で D11 につながっています（SB121 が ON）。SB121 を OFF、SB122 を ON にすると、D11 は PB5 につながります。"),
       info("jumper", "D71 は JP6 が必要", "D71（CN9 の 15 番）につながるのは、JP6 が付いているときです。"),
     ],
     PA8: [info("usb", "USB の SOF", "USB OTG の SOF を確かめるテストポイント（TP1）につながっています。")],

@@ -19,7 +19,7 @@ const FIXED_NETS = {
     tone: "power",
     summary: "マイコンの電源につながる 3.3 V",
     notes: [
-      info("jumper", "JP5 で 1.8 V にもできる", "マイコンの電圧（VDD_MCU）は、JP5 の 1-2 側で 3.3 V、2-3 側で 1.8 V になります。"),
+      info("jumper", "JP5 で 1.8 V にもできる", "マイコンの電圧（VDD_MCU）は JP5 の 1-2 側で 3.3 V、2-3 側で 1.8 V になります。"),
     ],
   },
   "3V3": {
@@ -49,7 +49,7 @@ const FIXED_NETS = {
     tone: "power",
     summary: "外部 5 V の入力",
     notes: [
-      info("limit", "4.75〜5.25 V、500 mA", "4.75〜5.25 V、最大 500 mA。"),
+      info("limit", "4.75〜5.25 V、500 mA", "4.75〜5.25 V を入力します。電流は最大 500 mA です。"),
       caution("jumper", "JP2 の付け替え", "使うときは JP2 を 5-6 側（EXT）に付け替えます。"),
     ],
   },
@@ -201,7 +201,7 @@ const A4_A5 = (name: string, i2c: string) =>
   info(
     "switch",
     "A4・A5 の切り替え",
-    `既定で ${name} につながっています（SB53・SB60 が ON）。SB55・SB62 に切り替えると、${name} は ${i2c} になります。`,
+    `既定で ${name} につながっています（SB53・SB60 が ON）。SB53・SB60 を OFF、SB55・SB62 を ON にすると、${name} は ${i2c} につながります。`,
   );
 const ANALOG_PAD = (pin: string) =>
   info(
@@ -218,7 +218,7 @@ const PE2_SHARED = caution(
 const tolerant = (code: string, extra = "") => ({
   label: "5 V トレラント",
   tolerant: true,
-  note: `I/O の種類は ${code} です。${extra}絶対最大定格は電源電圧 + 4.0 V なので、ボードに電源が入っていないときは 5 V を加えられません。4 V を超える電圧を受けるときは、内蔵のプルアップとプルダウンも切ります。`,
+  note: `I/O の種類は ${code} です。${extra}絶対最大定格は電源電圧 + 4.0 V なので、ボードに電源が入っていないときは 5 V を加えられません。4 V を超える電圧を受けるときは、内蔵のプルアップとプルダウンも無効にします。`,
 });
 const intolerant = (code: string) => ({
   label: "5 V 非対応",
@@ -401,7 +401,7 @@ export const NUCLEO_H723ZG = defineBoard<McuPinName, FixedNet>({
     ],
     PB3: [info("debug", "SWO", "ST-LINK の SWO につながっています（SB32 が ON）。")],
     PB5: [
-      info("switch", "D11 の切り替え", "既定で D11 につながっています（SB35 が ON）。SB33 に切り替えると、D11 は PA7 になります。"),
+      info("switch", "D11 の切り替え", "既定で D11 につながっています（SB35 が ON）。SB35 を OFF、SB33 を ON にすると、D11 は PA7 につながります。"),
     ],
     PB8: [info("switch", "A5 に切り替え可", "SB62 を ON、SB60 を OFF にすると、A5 にもつながります。")],
     PB9: [info("switch", "A4 に切り替え可", "SB55 を ON、SB53 を OFF にすると、A4 にもつながります。")],
@@ -439,7 +439,7 @@ export const NUCLEO_H723ZG = defineBoard<McuPinName, FixedNet>({
       info("switch", "D6 と D71 の切り替え", "既定で D6 につながっています（SB28 が ON）。SB28 を OFF、SB70 を ON にすると D71 に切り替わります。"),
     ],
     PF10: [A4_A5("A5", "PB8")],
-    PF11: [caution("limit", "ADC には使えない", "このボードでは、CN12 の 62 番の GPIO としてだけ使います。ADC の入力には使えません。")],
+    PF11: [caution("limit", "ADC には使えない", "このボードでは CN12 の 62 番の GPIO としてだけ使えます。ADC の入力には使えません。")],
     PG7: [
       caution(
         "usb",

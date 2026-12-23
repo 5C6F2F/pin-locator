@@ -134,7 +134,7 @@ const joined = (self: string, other: string, name: string, bridge: string) =>
 const tolerant = (code: string, extra = "") => ({
   label: "5 V トレラント",
   tolerant: true,
-  note: `I/O の種類は ${code} です。${extra}絶対最大定格は電源電圧 + 4.0 V なので、ボードに電源が入っていないときは 5 V を加えられません。4 V を超える電圧を受けるときは、内蔵のプルアップとプルダウンも切ります。`,
+  note: `I/O の種類は ${code} です。${extra}絶対最大定格は電源電圧 + 4.0 V なので、ボードに電源が入っていないときは 5 V を加えられません。4 V を超える電圧を受けるときは、内蔵のプルアップとプルダウンも無効にします。`,
 });
 
 export const NUCLEO_G431KB = defineBoard<McuPinName, FixedNet>({
@@ -157,7 +157,7 @@ export const NUCLEO_G431KB = defineBoard<McuPinName, FixedNet>({
         FT_c: {
           label: "5 V トレラント",
           tolerant: true,
-          note: "I/O の種類は、USB Type-C の PD に対応した FT_c です。推奨動作条件の入力電圧は 5 V まで、絶対最大定格は 5.5 V です。",
+          note: "I/O の種類は USB Type-C の PD に対応した FT_c です。推奨動作条件の入力電圧は 5 V まで、絶対最大定格は 5.5 V です。",
         },
         TT_a: {
           label: "5 V 非対応",

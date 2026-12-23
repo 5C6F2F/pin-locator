@@ -51,14 +51,14 @@ const FIXED_NETS = {
     tone: "power",
     summary: "ST-LINK の USB から来る 5 V",
     notes: [
-      info("info", "+5V より先に立ち上がる", "+5V より先に立ち上がります。"),
+      info("info", "立ち上がる順番", "+5V より先に立ち上がります。"),
     ],
   },
   E5V: {
     tone: "power",
     summary: "外部 5 V の入力",
     notes: [
-      info("limit", "4.75〜5.25 V、500 mA", "4.75〜5.25 V、最大 500 mA。"),
+      info("limit", "4.75〜5.25 V、500 mA", "4.75〜5.25 V を入力します。電流は最大 500 mA です。"),
       caution("jumper", "JP5 と JP1 の付け替え", "使うときは JP5 を 2-3 側に付け替え、JP1 を外します。"),
     ],
   },
