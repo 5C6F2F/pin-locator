@@ -1,5 +1,5 @@
 services:
-  nucleo-f446re-pin-locator:
+  pin-locator:
     tty: true
     build:
       dockerfile: ./Dockerfile
@@ -7,7 +7,7 @@ services:
     volumes:
       - type: bind
         source: ../
-        target: /nucleo-f446re-pin-locator
+        target: /pin-locator
       - type: bind
         source: ~/.ssh
         target: /home/node/.ssh
