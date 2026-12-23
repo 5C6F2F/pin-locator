@@ -7,6 +7,7 @@ export type SignalSource = {
 /** tools/gen_mcu_data.py が書き出すピン1本分の形。 */
 export type McuPinSource = {
   readonly name: string;
-  readonly lqfp64: number;
+  /** パッケージのピン番号 */
+  readonly position: number;
   readonly signals: readonly SignalSource[];
 };

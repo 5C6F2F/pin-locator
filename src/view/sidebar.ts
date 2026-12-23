@@ -1,8 +1,8 @@
-import { FIXED_NETS, PIN_NOTES, type Note } from "../data/board";
-import { ioStructure, mcuPin, type IoStructure, type McuPinName } from "../data/mcu";
+import type { McuPin, Note, Target } from "../data/board";
+import { targetKey, type BoardModel } from "../domain/board-model";
 import { CATEGORY_LABEL, CATEGORY_ORDER, categoryOf, type Category } from "../domain/categories";
-import { arduinoNamesOfPin, type Location } from "../domain/locations";
-import { locationsOf, targetKey, type Hit, type SearchResult, type Target } from "../domain/search";
+import type { Location } from "../domain/locations";
+import type { Hit, SearchResult } from "../domain/search";
 import type { CountFrom } from "../domain/state";
 import { h, type Child } from "./dom";
 
@@ -12,10 +12,7 @@ export type SidebarHandlers = {
   readonly onReveal: (location: Location) => void;
 };
 
-const EXAMPLES: readonly string[] = ["PA5", "D13", "CN7-21", "TIM2_CH1", "CAN", "TX", "LED"];
 const MAX_SIGNAL_HITS = 80;
-
-const targetName = (t: Target): string => targetKey(t);
 
 const afLabel = (af: number | null): string => (af === null ? "アナログ" : `AF${af}`);
 
@@ -25,16 +22,22 @@ const queryButton = (query: string, handlers: SidebarHandlers, cls = "query-chip
 /* ---------- 検索結果 ---------- */
 
 /** 場所ごとに要素を分け、CN10-9 のような 1 か所の途中で折り返さないようにする */
-const locationSummary = (t: Target): readonly HTMLElement[] =>
-  locationsOf(t).map((l) => h("span", { class: "loc" }, `${l.connector}-${l.number}`));
+const locationSummary = (locations: readonly Location[]): readonly HTMLElement[] =>
+  locations.map((l) => h("span", { class: "loc" }, `${l.connector}-${l.number}`));
 
 /** 場所が 3 か所以上ある GND などは、タイル 1 枚に収まらないので行の幅いっぱいに広げる */
 const WIDE_TILE_LOCATIONS = 3;
 
-const targetRow = (hit: Extract<Hit, { kind: "target" }>, selected: Target | null, handlers: SidebarHandlers) => {
+const targetRow = (
+  model: BoardModel,
+  hit: Extract<Hit, { kind: "target" }>,
+  selected: Target | null,
+  handlers: SidebarHandlers,
+) => {
+  const locations = model.locationsOf(hit.target);
   const isSelected = selected !== null && targetKey(selected) === targetKey(hit.target);
-  const arduino = hit.target.kind === "pin" ? arduinoNamesOfPin(hit.target.pin) : [];
-  const wide = locationsOf(hit.target).length >= WIDE_TILE_LOCATIONS;
+  const arduino = hit.target.kind === "pin" ? model.arduinoNamesOfPin(hit.target.pin) : [];
+  const wide = locations.length >= WIDE_TILE_LOCATIONS;
   // 検索語が LED のような別名だったときは、何に当たったかを Arduino の呼び名と並べて示す
   const via = hit.via !== null && !arduino.some((a) => hit.via?.endsWith(a)) ? [hit.via] : [];
   const aka = [...arduino, ...via];
@@ -49,9 +52,9 @@ const targetRow = (hit: Extract<Hit, { kind: "target" }>, selected: Target | nul
         "aria-pressed": isSelected ? "true" : "false",
         onclick: () => handlers.onToggle(hit.target),
       },
-      h("span", { class: "result-name" }, targetName(hit.target)),
+      h("span", { class: "result-name" }, targetKey(hit.target)),
       h("span", { class: "result-aka" }, aka.join(" ")),
-      h("span", { class: "result-where" }, ...locationSummary(hit.target)),
+      h("span", { class: "result-where" }, ...locationSummary(locations)),
     ),
   );
 };
@@ -85,6 +88,7 @@ const connectorRow = (hit: Extract<Hit, { kind: "connector" }>) =>
   h("li", { class: "result-connector" }, `${hit.connector} のピンをすべて表示しています`);
 
 export const renderResults = (
+  model: BoardModel,
   result: SearchResult,
   query: string,
   selected: Target | null,
@@ -95,7 +99,7 @@ export const renderResults = (
       "div",
       { class: "results is-empty" },
       h("p", {}, "ピン名、Arduino の番号、コネクタの位置、機能の名前で探せます。"),
-      h("div", { class: "examples" }, EXAMPLES.map((q) => queryButton(q, handlers))),
+      h("div", { class: "examples" }, model.board.examples.map((q) => queryButton(q, handlers))),
     );
   }
   if (result.status === "none") {
@@ -118,7 +122,7 @@ export const renderResults = (
           "ul",
           { class: "result-list is-targets" },
           others.map((hit) =>
-            hit.kind === "target" ? targetRow(hit, selected, handlers) : hit.kind === "connector" ? connectorRow(hit) : null,
+            hit.kind === "target" ? targetRow(model, hit, selected, handlers) : hit.kind === "connector" ? connectorRow(hit) : null,
           ),
         )
       : null,
@@ -149,12 +153,6 @@ const HINTS: readonly Hint[] = [
   { term: "青い丸", isKey: false, text: "選んでいるピン。もう一度押すと選択を外す" },
 ];
 
-const IO_LABEL: Readonly<Record<IoStructure, string>> = {
-  FT: "5 V トレラント（FT）",
-  FTf: "5 V トレラント・I2C Fm+ 対応（FTf）",
-  TTa: "5 V 非対応（TTa、最大 4.0 V）",
-};
-
 const noteList = (notes: readonly Note[]): Child =>
   notes.length === 0
     ? null
@@ -170,6 +168,14 @@ const noteList = (notes: readonly Note[]): Child =>
       );
 
 const countCell = (value: number, unit: Location["unit"]): string => `${value}${unit === "row" ? "段目" : "番目"}`;
+
+const placeLabel = (l: Location): string =>
+  [
+    l.column === "outer" ? "外側" : l.column === "inner" ? "内側" : null,
+    l.arduinoName === null ? null : `Arduino ${l.arduinoName}`,
+  ]
+    .filter((part) => part !== null)
+    .join("・");
 
 const locationTable = (locations: readonly Location[], countFrom: CountFrom, handlers: SidebarHandlers): Child =>
   h(
@@ -210,7 +216,7 @@ const locationTable = (locations: readonly Location[], countFrom: CountFrom, han
             h(
               "td",
               {},
-              l.column === "outer" ? "外側" : l.column === "inner" ? "内側" : `Arduino ${l.arduinoName ?? ""}`,
+              placeLabel(l),
               l.disconnectedBy === null ? null : h("span", { class: "open-note" }, `既定では未接続（${l.disconnectedBy}）`),
             ),
           ),
@@ -219,9 +225,8 @@ const locationTable = (locations: readonly Location[], countFrom: CountFrom, han
     ),
   );
 
-const functionList = (pin: McuPinName, handlers: SidebarHandlers): Child => {
-  const signals = mcuPin(pin).signals;
-  const grouped = CATEGORY_ORDER.map((cat): readonly [Category, typeof signals] => [
+const functionList = (signals: McuPin["signals"], handlers: SidebarHandlers): Child => {
+  const grouped = CATEGORY_ORDER.map((cat): readonly [Category, McuPin["signals"]] => [
     cat,
     signals.filter((sig) => categoryOf(sig.name) === cat),
   ]).filter(([, list]) => list.length > 0);
@@ -259,6 +264,7 @@ const functionList = (pin: McuPinName, handlers: SidebarHandlers): Child => {
 };
 
 export const renderDetail = (
+  model: BoardModel,
   selected: Target | null,
   countFrom: CountFrom,
   handlers: SidebarHandlers,
@@ -275,12 +281,12 @@ export const renderDetail = (
       ),
     );
   }
-  const locations = locationsOf(selected);
+  const locations = model.locationsOf(selected);
   switch (selected.kind) {
     case "pin": {
-      const pin = mcuPin(selected.pin);
-      const arduino = arduinoNamesOfPin(selected.pin);
-      const io = ioStructure(selected.pin);
+      const pin = model.mcuPin(selected.pin);
+      const arduino = model.arduinoNamesOfPin(selected.pin);
+      const io = model.ioInfo(selected.pin);
       return h(
         "div",
         { class: "detail" },
@@ -292,17 +298,17 @@ export const renderDetail = (
           h(
             "p",
             { class: "detail-meta" },
-            h("span", {}, `LQFP64 の ${pin.lqfp64} 番ピン`),
-            h("span", { class: `detail-io is-${io.toLowerCase()}` }, IO_LABEL[io]),
+            h("span", {}, `${model.board.mcu.package} の ${pin.position} 番ピン`),
+            h("span", { class: io.tolerant ? "detail-io" : "detail-io is-intolerant" }, io.label),
           ),
         ),
         locationTable(locations, countFrom, handlers),
-        noteList(PIN_NOTES[selected.pin] ?? []),
-        functionList(selected.pin, handlers),
+        noteList(model.board.pinNotes[selected.pin] ?? []),
+        functionList(pin.signals, handlers),
       );
     }
     case "fixed": {
-      const info = FIXED_NETS[selected.net];
+      const info = model.board.fixedNets[selected.net];
       return h(
         "div",
         { class: "detail" },
@@ -310,10 +316,10 @@ export const renderDetail = (
           "header",
           { class: "detail-head" },
           h("h2", { class: "detail-name" }, selected.net),
-          h("p", { class: "detail-meta" }, info.summary),
+          h("p", { class: "detail-meta" }, info?.summary ?? ""),
         ),
         locationTable(locations, countFrom, handlers),
-        noteList(info.notes),
+        noteList(info?.notes ?? []),
       );
     }
     case "nc":
