@@ -10,6 +10,7 @@ import { tipButton } from "./tip";
 export type SidebarHandlers = {
   readonly onToggle: (target: Target) => void;
   readonly onQuery: (query: string) => void;
+  readonly onToggleQuery: (query: string) => void;
   readonly onReveal: (location: Location) => void;
 };
 

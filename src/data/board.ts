@@ -128,6 +128,8 @@ export type Feature<P extends string = string> = {
   readonly terms: readonly string[];
   readonly pins: readonly P[];
   readonly via: string;
+  /** 図のラベルでピン名と並べる信号名。何本もつながる部品で、どのピンが何かを見分けられるようにする */
+  readonly signal?: string;
 };
 
 /** 図の上で押せる部品。位置はレイアウトが id で決める */
@@ -137,6 +139,15 @@ export type Control<P extends string = string, F extends string = string> = {
   readonly label: string;
   readonly title: string;
   readonly target: Target<P, F>;
+};
+
+/** 図の上で押せる通信用のコネクタ。何本ものピンにつながっているので、ピンではなく検索語で指す */
+export type Port = {
+  /** 位置はレイアウトが id で決める */
+  readonly id: ConnectorId;
+  readonly title: string;
+  /** つながっているピンだけに当たる検索語。USB OTG では ULPI のピンも出てしまうので、CN13 のように書く */
+  readonly query: string;
 };
 
 /* ---------- ボード ---------- */
@@ -156,6 +167,7 @@ export type BoardSpec<P extends string, F extends string> = {
   /** 出荷時のはんだブリッジでは信号が出ていない位置と、その理由 */
   readonly disconnected: Readonly<Partial<Record<LocationKey, string>>>;
   readonly controls: readonly Control<P, F>[];
+  readonly ports: readonly Port[];
   /** 検索欄の下に並べる絞り込み */
   readonly filters: readonly string[];
   /** 何も入力していないときに出す検索の例 */
@@ -172,6 +184,12 @@ export const defineBoard = <P extends string, F extends string>(spec: BoardSpec<
 
 export const info = (icon: NoteIcon, label: string, text: string): Note => ({ icon, label, text, tone: "info" });
 export const caution = (icon: NoteIcon, label: string, text: string): Note => ({ icon, label, text, tone: "caution" });
+
+/** 部品の信号とピンの対応から、信号ごとの Feature を作る。ピンは書いた順に出る */
+export const wiring = <P extends string>(
+  terms: readonly string[],
+  signals: readonly (readonly [signal: string, pin: P])[],
+): readonly Feature<P>[] => signals.map(([signal, pin]) => ({ terms, pins: [pin], via: signal, signal }));
 
 type PinName = `P${string}`;
 type Cell<P extends PinName, F extends string> = P | F | "NC";

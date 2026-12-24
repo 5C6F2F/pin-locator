@@ -246,6 +246,7 @@ export const NUCLEO_G431KB = defineBoard<McuPinName, FixedNet>({
   controls: [
     { id: "B1", look: "reset", label: "B1 RESET", title: "B1 RESET（NRST）", target: { kind: "fixed", net: "NRST" } },
   ],
+  ports: [],
   filters: ["TIM", "UART", "SPI", "I2C", "CAN", "ADC", "DAC", "USB"],
   examples: ["PA5", "D13", "CN3-8", "TIM2_CH1", "FDCAN1", "TX", "LED"],
   layout: NUCLEO_32,

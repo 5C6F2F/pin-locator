@@ -84,12 +84,14 @@ const render =
         model,
         face: state.face,
         countFrom: state.countFrom,
+        query: state.query,
         marks: result.marks,
         selected,
         selectedTarget: state.selected,
         animateCount,
         onToggle: (loc) => handlers().onToggle(targetOfLocation(loc)),
         onToggleTarget: (target) => handlers().onToggle(target),
+        onToggleQuery: (query) => handlers().onToggleQuery(query),
       }),
       model.locations.filter((l) => result.marks.has(l.key) || selected.has(l.key)),
     );
@@ -125,6 +127,7 @@ export const startApp = (board: BoardDefinition): void => {
 
   const handlers = (): SidebarHandlers => ({
     onToggle: (target) => store.dispatch({ type: "toggle", target }),
+    onToggleQuery: (query) => store.dispatch({ type: "toggleQuery", query }),
     onQuery: (query) => {
       store.dispatch({ type: "query", query });
       input.focus({ preventScroll: true });

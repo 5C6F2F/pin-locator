@@ -1,12 +1,13 @@
-import type { Control, LocationKey, Net, Target } from "../data/board";
+import type { Control, LocationKey, Net, Port, Target } from "../data/board";
 import { targetKey, type BoardModel } from "../domain/board-model";
 import { geometryOf, rowCount, type Location } from "../domain/locations";
-import type { CountFrom } from "../domain/state";
+import { isQuery, type CountFrom } from "../domain/state";
 import {
   PITCH,
   gutterX,
   rowY,
   viewX,
+  type Area,
   type BoardLayout,
   type ConnectorGeometry,
   type ControlLook,
@@ -20,12 +21,14 @@ export type BoardView = {
   readonly model: BoardModel;
   readonly face: Face;
   readonly countFrom: CountFrom;
+  readonly query: string;
   readonly marks: ReadonlyMap<LocationKey, string | null>;
   readonly selected: ReadonlySet<LocationKey>;
   readonly selectedTarget: Target | null;
   readonly animateCount: boolean;
   readonly onToggle: (location: Location) => void;
   readonly onToggleTarget: (target: Target) => void;
+  readonly onToggleQuery: (query: string) => void;
 };
 
 /* ---------- 文字と間隔（mm） ---------- */
@@ -113,6 +116,25 @@ const button = (b: Control, cx: number, cy: number, { size, label }: ControlLook
   );
 };
 
+/** 押すと、つながっているピンをすべて光らせる */
+const port = ({ title, query }: Port, area: Area, drawing: Child, view: BoardView): Child =>
+  s(
+    "g",
+    {
+      class: `button${isQuery(view, query) ? " is-selected" : ""}`,
+      onclick: () => view.onToggleQuery(query),
+    },
+    s("title", {}, `${title}\n押すとつながっているピンを表示します`),
+    drawing,
+    s("rect", { class: "button-ring", x: n(area.x), y: n(area.y), width: n(area.width), height: n(area.height), rx: 1 }),
+  );
+
+const partOf = <T extends { readonly id: string }>(parts: readonly T[], id: string, boardName: string): T => {
+  const part = parts.find((p) => p.id === id);
+  if (part === undefined) throw new Error(`部品 ${id} が ${boardName} のデータにありません`);
+  return part;
+};
+
 const boardBase = (view: BoardView): Child => {
   const { face, model } = view;
   const layout = layoutOf(view);
@@ -153,11 +175,9 @@ const boardBase = (view: BoardView): Child => {
     slots,
     layout.drawParts({
       marking: model.board.mcu.marking,
-      control: (id, cx, cy, look = BUTTON_LOOK) => {
-        const control = model.board.controls.find((c) => c.id === id);
-        if (control === undefined) throw new Error(`部品 ${id} が ${model.board.name} のデータにありません`);
-        return button(control, cx, cy, look, view);
-      },
+      control: (id, cx, cy, look = BUTTON_LOOK) =>
+        button(partOf(model.board.controls, id, model.board.name), cx, cy, look, view),
+      port: (id, area, drawing) => port(partOf(model.board.ports, id, model.board.name), area, drawing, view),
     }),
   ];
 };
@@ -561,12 +581,14 @@ export const renderFigure = (model: BoardModel): SVGSVGElement => {
     model,
     face: "top",
     countFrom: "top",
+    query: "",
     marks: new Map(),
     selected: new Set(),
     selectedTarget: null,
     animateCount: false,
     onToggle: () => undefined,
     onToggleTarget: () => undefined,
+    onToggleQuery: () => undefined,
   };
   return s(
     "svg",

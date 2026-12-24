@@ -34,10 +34,14 @@ export type ConnectorGeometry = {
 /** 押しボタンの大きさと、名前を書く位置 */
 export type ControlLook = { readonly size: number; readonly label: "below" | "right" };
 
+export type Area = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+
 /** 基板の部品を描くときに、ボードごとの違いを埋める道具 */
 export type PartKit = {
   readonly marking: readonly string[];
   readonly control: (id: string, cx: number, cy: number, look?: ControlLook) => Child;
+  /** 押せるコネクタ。area は、押せる範囲を示す枠 */
+  readonly port: (id: ConnectorId, area: Area, drawing: Child) => Child;
 };
 
 export type BoardLayout = {

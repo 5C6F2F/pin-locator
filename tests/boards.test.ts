@@ -44,6 +44,12 @@ describe.each(BOARDS.map((board) => [board.name, board] as const))("%s", (_name,
     expect([...board.examples, ...board.filters].filter((q) => search(model, q).status !== "found")).toEqual([]);
   });
 
+  it("図のコネクタを押すと、信号名の付いたピンだけが光る", () => {
+    const hits = board.ports.map((port) => [port.id, search(model, port.query).hits] as const);
+    expect(hits.filter(([, list]) => list.length === 0).map(([id]) => id)).toEqual([]);
+    expect(hits.flatMap(([, list]) => list).filter((hit) => hit.kind !== "target" || hit.signal === undefined)).toEqual([]);
+  });
+
   it("説明の名前は、アイコンの横に収まる短さである", () => {
     const notes: readonly Note[] = [
       ...Object.values(board.pinNotes).flatMap((list) => list ?? []),

@@ -1,7 +1,7 @@
 import type { Target } from "../data/board";
 import type { Face } from "../layouts/layout";
 import { sameTarget, targetKey, type BoardModel } from "./board-model";
-import { parseTargetKey, search } from "./search";
+import { normalize, parseTargetKey, search } from "./search";
 
 export type CountFrom = "top" | "bottom";
 
@@ -14,6 +14,8 @@ export type AppState = {
 
 export type Action =
   | { readonly type: "query"; readonly query: string }
+  /** 図のコネクタを押して検索する。もう一度押したら検索語を消す */
+  | { readonly type: "toggleQuery"; readonly query: string }
   | { readonly type: "select"; readonly target: Target | null }
   /** クリックで選ぶ。選んでいるものをもう一度クリックしたら外す */
   | { readonly type: "toggle"; readonly target: Target }
@@ -29,10 +31,15 @@ const autoSelect = (model: BoardModel, query: string, current: Target | null): T
   return hits.length === 1 && only?.kind === "target" ? only.target : current;
 };
 
+export const isQuery = (state: Pick<AppState, "query">, query: string): boolean =>
+  normalize(state.query) === normalize(query);
+
 export const reduce = (model: BoardModel, state: AppState, action: Action): AppState => {
   switch (action.type) {
     case "query":
       return { ...state, query: action.query, selected: autoSelect(model, action.query, state.selected) };
+    case "toggleQuery":
+      return reduce(model, state, { type: "query", query: isQuery(state, action.query) ? "" : action.query });
     case "select":
       return { ...state, selected: action.target };
     case "toggle":

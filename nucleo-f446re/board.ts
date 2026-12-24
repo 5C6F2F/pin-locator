@@ -393,6 +393,7 @@ export const NUCLEO_F446RE = defineBoard<McuPinName, FixedNet>({
     { id: "B1", look: "user", label: "B1 USER", title: "B1 USER（PC13）", target: { kind: "pin", pin: "PC13" } },
     { id: "B2", look: "reset", label: "B2 RESET", title: "B2 RESET（NRST）", target: { kind: "fixed", net: "RESET" } },
   ],
+  ports: [],
   // PWM ではなく TIM にしておくと、続けて 1 を打てば TIM1 に絞り込める
   filters: ["TIM", "UART", "SPI", "I2C", "CAN", "ADC", "DAC", "USB"],
   examples: ["PA5", "D13", "CN7-21", "TIM2_CH1", "CAN", "TX", "LED"],

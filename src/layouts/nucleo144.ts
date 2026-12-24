@@ -12,7 +12,7 @@ const ROW1_Y = 31.74;
 const MORPHO = { outer: 3.25, inner: 3.25 + PITCH } as const;
 const ZIO = { outer: 10.87, inner: 10.87 + PITCH } as const;
 /** 2 列分の呼び名を、コネクタの基板内側に並べる。右の内側の列は、AGND がマイコンのリードに触れないように寄せる */
-const NAME_LEFT = { outer: 15.2, inner: 19.9 } as const;
+const NAME_LEFT = { outer: 15.2, inner: 20.2 } as const;
 const NAME_RIGHT = { outer: 15.2, inner: 19.5 } as const;
 
 const USB_CX = 48.9;
@@ -120,9 +120,13 @@ export const nucleo144 = ({ stlink, separationY }: Nucleo144Options): BoardLayou
     chip({ cx: 35, cy: 62.1, size: 20, leads: 36, text: kit.marking, textSize: 2.1, role: "target" }),
     kit.control("B1", 7.75, 126.4),
     kit.control("B2", 62.3, 126.4),
-    usbBottom(20.8, HEIGHT),
-    silk("USB OTG", 20.8, HEIGHT - 5.6, "middle", true),
-    rj45(44.2, 122.6, 137.4),
-    silk("Ethernet", 44.2, 121.6, "middle", true),
+    kit.port("CN13", { x: 15.8, y: HEIGHT - 8, width: 10, height: 10.2 }, [
+      usbBottom(20.8, HEIGHT),
+      silk("USB OTG", 20.8, HEIGHT - 5.6, "middle", true),
+    ]),
+    kit.port("CN14", { x: 34.9, y: 119.5, width: 18.6, height: 18.9 }, [
+      rj45(44.2, 122.6, 137.4),
+      silk("Ethernet", 44.2, 121.6, "middle", true),
+    ]),
   ],
 });

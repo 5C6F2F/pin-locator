@@ -6,7 +6,7 @@
  *   - Table 10「USB pins configuration」、Table 11「Ethernet pins」、Table 12「Solder bridges」、6.4〜6.9 節
  * はんだブリッジ（SB）の状態は出荷時の既定値。
  */
-import { caution, defineBoard, info, type FixedNetInfo } from "../src/data/board";
+import { caution, defineBoard, info, wiring, type FixedNetInfo } from "../src/data/board";
 import { CN7_ODD, CN9_EVEN, cn11, cn12, cn8, zio } from "../src/data/nucleo144";
 import { nucleo144 } from "../src/layouts/nucleo144";
 import { MCU_PINS, type McuPinName } from "./mcu.generated";
@@ -269,16 +269,33 @@ export const NUCLEO_F207ZG = defineBoard<McuPinName, FixedNet>({
     { terms: ["LSE", "X2", "32K", "32KHZ"], pins: ["PC14", "PC15"], via: "32.768 kHz の水晶（X2）" },
     { terms: ["HSE", "OSC"], pins: ["PH0", "PH1"], via: "HSE（ST-LINK の MCO を入力）" },
     { terms: ["BOOT1"], pins: ["PB2"], via: "BOOT1" },
-    {
-      terms: ["CN14", "RMII", "RJ45", "PHY"],
-      pins: ["PA1", "PA2", "PA7", "PB13", "PC1", "PC4", "PC5", "PG11", "PG13"],
-      via: "Ethernet",
-    },
-    {
-      terms: ["CN13", "USBOTG", "OTGFS"],
-      pins: ["PA8", "PA9", "PA10", "PA11", "PA12", "PG6", "PG7"],
-      via: "USB OTG",
-    },
+    // ST のピンデータには ETH_ で始まる信号がほかにもあるが、PHY につながっているのはこの 9 本だけ
+    ...wiring<McuPinName>(
+      ["CN14", "RMII", "RJ45", "PHY"],
+      [
+        ["REF_CLK", "PA1"],
+        ["MDIO", "PA2"],
+        ["CRS_DV", "PA7"],
+        ["TXD1", "PB13"],
+        ["MDC", "PC1"],
+        ["RXD0", "PC4"],
+        ["RXD1", "PC5"],
+        ["TX_EN", "PG11"],
+        ["TXD0", "PG13"],
+      ],
+    ),
+    ...wiring<McuPinName>(
+      ["CN13", "USBOTG", "OTGFS"],
+      [
+        ["SOF", "PA8"],
+        ["VBUS", "PA9"],
+        ["ID", "PA10"],
+        ["D-", "PA11"],
+        ["D+", "PA12"],
+        ["PWR_EN", "PG6"],
+        ["OVCR", "PG7"],
+      ],
+    ),
   ],
   pinNotes: {
     PA1: [ethernet("REF_CLK", "SB13")],
@@ -362,6 +379,10 @@ export const NUCLEO_F207ZG = defineBoard<McuPinName, FixedNet>({
   controls: [
     { id: "B1", look: "user", label: "B1 USER", title: "B1 USER（PC13）", target: { kind: "pin", pin: "PC13" } },
     { id: "B2", look: "reset", label: "B2 RESET", title: "B2 RESET（NRST）", target: { kind: "fixed", net: "RESET" } },
+  ],
+  ports: [
+    { id: "CN13", title: "USB OTG（CN13）", query: "CN13" },
+    { id: "CN14", title: "Ethernet（CN14、RJ45）", query: "RJ45" },
   ],
   filters: ["TIM", "UART", "SPI", "I2C", "CAN", "ADC", "DAC", "USB", "ETH"],
   examples: ["PA5", "D13", "CN11-21", "TIM2_CH1", "CAN", "RMII", "LED"],

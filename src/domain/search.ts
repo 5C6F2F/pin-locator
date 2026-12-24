@@ -11,7 +11,13 @@ import type { Category } from "./categories";
 import { locationKey } from "./locations";
 
 export type Hit =
-  | { readonly kind: "target"; readonly target: Target; readonly via: string | null }
+  | {
+      readonly kind: "target";
+      readonly target: Target;
+      readonly via: string | null;
+      /** 図のラベルでピン名と並べる信号名 */
+      readonly signal?: string;
+    }
   | { readonly kind: "connector"; readonly connector: ConnectorId }
   | {
       readonly kind: "signal";
@@ -159,7 +165,14 @@ const fixedHits = (model: BoardModel, c: string): readonly Hit[] => {
 const featureHits = (model: BoardModel, c: string): readonly Hit[] =>
   model.board.features
     .filter((f) => f.terms.includes(c))
-    .flatMap((f) => f.pins.map((pin): Hit => ({ kind: "target", target: { kind: "pin", pin }, via: f.via })));
+    .flatMap(({ pins, via, signal }) =>
+      pins.map((pin): Hit => ({
+        kind: "target",
+        target: { kind: "pin", pin },
+        via,
+        ...(signal === undefined ? {} : { signal }),
+      })),
+    );
 
 /* ---------- 基板上の目印 ---------- */
 
@@ -169,7 +182,7 @@ const marksOf = (model: BoardModel, hits: readonly Hit[]): ReadonlyMap<LocationK
   const entries = hits.flatMap((hit): readonly Mark[] => {
     switch (hit.kind) {
       case "target":
-        return model.locationsOf(hit.target).map((l): Mark => [l.key, null]);
+        return model.locationsOf(hit.target).map((l): Mark => [l.key, hit.signal ?? null]);
       case "connector":
         return model.locations.filter((l) => l.connector === hit.connector).map((l): Mark => [l.key, null]);
       case "signal":
