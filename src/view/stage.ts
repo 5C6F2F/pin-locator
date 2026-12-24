@@ -1,15 +1,12 @@
 import type { LocationKey } from "../data/board";
 import type { Location } from "../domain/locations";
 import { hiddenPlaces, middleOf, type VerticalRange } from "../domain/visibility";
-import { ZOOM_DEFAULT, baseScale, parseZoom, turnZoom } from "../domain/zoom";
+import { ZOOM_DEFAULT, baseScale, clampZoom, minZoom, narrowBaseScale, parseZoom, wheelRatio } from "../domain/zoom";
 import type { BoardLayout } from "../layouts/layout";
 import { byId, h, s } from "./dom";
+import { NARROW, REDUCED_MOTION } from "./media";
 import { preference } from "./preference";
 import { createZoomSlider } from "./zoom-slider";
-
-/** main.css の狭い画面の配置と合わせる */
-export const NARROW = window.matchMedia("(max-width: 980px)");
-export const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** 縦長の基板とほかでは、100% で見える範囲もちょうどよい大きさも違うので、別々に覚える */
 const zoomPreference = (key: string) =>
@@ -42,6 +39,12 @@ type StageOptions = {
 
 type Point = { readonly x: number; readonly y: number };
 
+/** 2 本の指の間隔と、その真ん中 */
+const spread = (a: Touch, b: Touch): { readonly distance: number; readonly middle: Point } => ({
+  distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+  middle: { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 },
+});
+
 export const createStage = ({ layout, locations }: StageOptions): Stage => {
   const stage = byId("stage", HTMLElement);
   const frame = byId("stage-frame", HTMLElement);
@@ -58,6 +61,8 @@ export const createStage = ({ layout, locations }: StageOptions): Stage => {
   let zoomTimer = 0;
   /** Ctrl キーが実際に押されているか。ピンチは、キーを押していないのに ctrlKey が付いたホイールとして届く */
   let isCtrlHeld = false;
+  /** 画面を 2 本の指でつまんでいる間の、つまみ始めの状態 */
+  let pinch: { readonly distance: number; readonly zoom: number; readonly spot: Point } | null = null;
 
   /* ---------- 位置の計算 ---------- */
 
@@ -154,13 +159,18 @@ export const createStage = ({ layout, locations }: StageOptions): Stage => {
 
   const applyZoom = (): void => {
     const style = window.getComputedStyle(stage);
-    const base = baseScale(layout, {
-      // 拡大してスクロールバーが出ても 100% の大きさが変わらないように、縦長でなければ外側の枠で測る
-      width: (layout.tall ? stage : frame).clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight),
-      height: frame.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom),
-    });
+    const paddingX = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
+    const paddingY = Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom);
+    // 拡大してスクロールバーが出ても 100% の大きさが変わらないように、縦長でなければ外側の枠で測る
+    const width = (layout.tall ? stage : frame).clientWidth - paddingX;
+    const wideFrame = { width, height: frame.clientHeight - paddingY };
+    const base = NARROW.matches ? narrowBaseScale(layout, width) : baseScale(layout, wideFrame);
+    // 狭い画面では枠の高さを 100% の図に合わせ、大きさを変えても下の詳細が動かないようにする
+    stage.style.setProperty("--natural-height", `${layout.viewBox.height * base + paddingY}px`);
+    const min = minZoom(layout, NARROW.matches ? { width, height: stage.offsetHeight - paddingY } : wideFrame, base);
+    zoom = clampZoom(zoom, min);
     stage.style.setProperty("--zoom-scale", String(base * zoom));
-    showZoom(zoom);
+    showZoom(zoom, min);
   };
 
   const spotAt = (at: Point): Point | null => {
@@ -168,19 +178,15 @@ export const createStage = ({ layout, locations }: StageOptions): Stage => {
     return matrix === null ? null : { x: (at.x - matrix.e) / matrix.a, y: (at.y - matrix.f) / matrix.d };
   };
 
-  /** at（画面の座標）にある図の点を、大きさを変えても同じ場所に保つ */
-  const zoomTo = (next: number, at: Point): void => {
-    if (grip === null || grip.at.x !== at.x || grip.at.y !== at.y) {
-      const spot = spotAt(at);
-      grip = spot === null ? null : { at, spot };
-    }
+  /** 大きさを変え、図の点 spot（mm）が画面の at に来るようにスクロールする */
+  const zoomAround = (next: number, spot: Point | null, at: Point): void => {
     zoom = next;
     applyZoom();
     const matrix = boardMatrix();
-    if (grip !== null && matrix !== null) {
+    if (spot !== null && matrix !== null) {
       stage.scrollBy({
-        left: matrix.e + grip.spot.x * matrix.a - at.x,
-        top: matrix.f + grip.spot.y * matrix.d - at.y,
+        left: matrix.e + spot.x * matrix.a - at.x,
+        top: matrix.f + spot.y * matrix.d - at.y,
         behavior: "instant",
       });
     }
@@ -192,20 +198,55 @@ export const createStage = ({ layout, locations }: StageOptions): Stage => {
     }, ZOOM_IDLE);
   };
 
+  /** at（画面の座標）にある図の点を、大きさを変えても同じ場所に保つ */
+  const zoomTo = (next: number, at: Point): void => {
+    if (grip === null || grip.at.x !== at.x || grip.at.y !== at.y) {
+      const spot = spotAt(at);
+      grip = spot === null ? null : { at, spot };
+    }
+    zoomAround(next, grip?.spot ?? null, at);
+  };
+
   const showZoom = createZoomSlider((next) => {
     const box = stage.getBoundingClientRect();
     zoomTo(next, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
   });
 
-  /** 図の上でピンチしたときと、Ctrl（Mac では Command も）を押しながら回したときは、ブラウザーの代わりに図を拡大する */
+  /** 図の上でタッチパッドをピンチしたときと、Ctrl（Mac では Command も）を押しながら回したときは、ブラウザーの代わりに図を拡大する */
   const onWheel = (event: WheelEvent): void => {
-    if (NARROW.matches || !(event.ctrlKey || event.metaKey)) {
+    if (!event.ctrlKey && !event.metaKey) {
       grip = null;
       return;
     }
     event.preventDefault();
     const gesture = event.ctrlKey && !isCtrlHeld ? "pinch" : "scroll";
-    zoomTo(turnZoom(zoom, event.deltaY * (WHEEL_UNIT[event.deltaMode] ?? 1), gesture), { x: event.clientX, y: event.clientY });
+    const ratio = wheelRatio(event.deltaY * (WHEEL_UNIT[event.deltaMode] ?? 1), gesture);
+    zoomTo(zoom * ratio, { x: event.clientX, y: event.clientY });
+  };
+
+  /*
+   * 画面のピンチ。main.css の touch-action で、図の上ではページ全体の拡大を止めている。
+   * 指の間にある図の点が指についてくるので、つまんだまま動かすこともできる。
+   */
+  const fingers = ({ touches }: TouchEvent): ReturnType<typeof spread> | null => {
+    // TouchList を展開できない Safari があるので、番号で取り出す
+    const a = touches[0];
+    const b = touches[1];
+    if (a === undefined || b === undefined || touches.length !== 2) return null;
+    return [a, b].every(({ target }) => target instanceof Node && stage.contains(target)) ? spread(a, b) : null;
+  };
+
+  const onTouchChange = (event: TouchEvent): void => {
+    const held = fingers(event);
+    const spot = held === null ? null : spotAt(held.middle);
+    pinch = held === null || spot === null ? null : { distance: held.distance, zoom, spot };
+  };
+
+  const onTouchMove = (event: TouchEvent): void => {
+    const held = fingers(event);
+    if (pinch === null || held === null) return;
+    if (event.cancelable) event.preventDefault();
+    zoomAround((pinch.zoom * held.distance) / pinch.distance, pinch.spot, held.middle);
   };
 
   const trackCtrl = (event: KeyboardEvent): void => {
@@ -217,6 +258,10 @@ export const createStage = ({ layout, locations }: StageOptions): Stage => {
   stage.classList.toggle("is-tall", layout.tall);
   applyZoom();
   frame.addEventListener("wheel", onWheel, { passive: false });
+  stage.addEventListener("touchstart", onTouchChange, { passive: true });
+  stage.addEventListener("touchend", onTouchChange, { passive: true });
+  stage.addEventListener("touchcancel", onTouchChange, { passive: true });
+  stage.addEventListener("touchmove", onTouchMove, { passive: false });
   window.addEventListener("keydown", trackCtrl);
   window.addEventListener("keyup", trackCtrl);
   window.addEventListener("blur", () => {

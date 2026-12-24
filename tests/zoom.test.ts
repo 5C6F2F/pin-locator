@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { baseScale, nudgeZoom, parseZoom, sliderToZoom, turnZoom, zoomToSlider } from "../src/domain/zoom";
+import {
+  ZOOM_MIN,
+  baseScale,
+  clampZoom,
+  minZoom,
+  narrowBaseScale,
+  nudgeZoom,
+  parseZoom,
+  sliderToZoom,
+  wheelRatio,
+  zoomToSlider,
+} from "../src/domain/zoom";
 import { NUCLEO_32 } from "../src/layouts/nucleo32";
 import { NUCLEO_64 } from "../src/layouts/nucleo64";
 import { nucleo144 } from "../src/layouts/nucleo144";
@@ -37,36 +48,70 @@ describe("100% の大きさ", () => {
   });
 });
 
+describe("狭い画面の大きさ", () => {
+  // 幅 320、390、768 px の画面で、余白を除いた図の枠
+  const frames = [
+    { width: 304, height: 440 },
+    { width: 374, height: 659 },
+    { width: 752, height: 803 },
+  ];
+
+  it.each([
+    ["Nucleo-32", NUCLEO_32],
+    ["Nucleo-64", NUCLEO_64],
+    ["Nucleo-144", NUCLEO_144],
+  ] as const)("%s は、100% では文字が読める大きさを保ち、いちばん小さくすると全体が収まる", (_name, layout) => {
+    const { viewBox, minScale } = layout;
+    frames.forEach((frame) => {
+      const base = narrowBaseScale(layout, frame.width);
+      expect(base).toBeGreaterThanOrEqual(minScale.narrow);
+      const min = minZoom(layout, frame, base);
+      expect(min).toBeLessThanOrEqual(ZOOM_MIN);
+      expect(viewBox.width * base * min).toBeLessThanOrEqual(frame.width + 0.001);
+      expect(viewBox.height * base * min).toBeLessThanOrEqual(frame.height + 0.001);
+    });
+  });
+
+  it("下限が 50% より小さくても、スライダーの左端と中央と右端にそろう", () => {
+    expect([-1, 0, 1].map((position) => sliderToZoom(position, 0.35))).toEqual([0.35, 1, 2]);
+    expect([0.35, 1, 2].map((zoom) => zoomToSlider(zoom, 0.35))).toEqual([-1, 0, 1]);
+    expect(sliderToZoom(zoomToSlider(0.6, 0.35), 0.35)).toBeCloseTo(0.6, 10);
+  });
+});
+
 describe("スライダー", () => {
+  const toZoom = (position: number): number => sliderToZoom(position, ZOOM_MIN);
+
   it("左端・中央・右端が 50%・100%・200%", () => {
-    expect([-1, 0, 1].map(sliderToZoom)).toEqual([0.5, 1, 2]);
-    expect([0.5, 1, 2].map(zoomToSlider)).toEqual([-1, 0, 1]);
+    expect([-1, 0, 1].map(toZoom)).toEqual([0.5, 1, 2]);
+    expect([0.5, 1, 2].map((zoom) => zoomToSlider(zoom, ZOOM_MIN))).toEqual([-1, 0, 1]);
   });
 
   it("丸の近くは丸の値にそろい、離れると連続して変わる", () => {
-    expect([-0.93, -0.05, 0.08, 0.95].map(sliderToZoom)).toEqual([0.5, 1, 1, 2]);
-    expect(sliderToZoom(0.5)).toBeCloseTo(1.414, 3);
-    expect(sliderToZoom(0.51)).toBeGreaterThan(sliderToZoom(0.5));
+    expect([-0.93, -0.05, 0.08, 0.95].map(toZoom)).toEqual([0.5, 1, 1, 2]);
+    expect(toZoom(0.5)).toBeCloseTo(1.414, 3);
+    expect(toZoom(0.51)).toBeGreaterThan(toZoom(0.5));
   });
 
   it("矢印キーで丸から離れられ、10 回で隣の丸にちょうど着き、端で止まる", () => {
     const press = (zoom: number, direction: 1 | -1, times: number): number =>
-      Array.from({ length: times }).reduce<number>((current) => nudgeZoom(current, direction), zoom);
+      Array.from({ length: times }).reduce<number>((current) => nudgeZoom(current, direction, ZOOM_MIN), zoom);
     expect(press(1, 1, 1)).toBeCloseTo(1.072, 3);
     expect(press(1, 1, 10)).toBe(2);
     expect(press(1, -1, 10)).toBe(0.5);
     expect(press(2, 1, 3)).toBe(2);
   });
 
-  it("保存した値は、範囲の中の数だけ使う", () => {
-    expect(["0.5", "1.25", "2"].map(parseZoom)).toEqual([0.5, 1.25, 2]);
-    expect(["", " ", "wide", "0.4", "2.1", "NaN", "Infinity"].map(parseZoom)).toEqual(Array(7).fill(null));
+  it("保存した値は、使える数だけ読み、その画面の下限にそろえる", () => {
+    expect(["0.35", "0.5", "1.25", "2"].map(parseZoom)).toEqual([0.35, 0.5, 1.25, 2]);
+    expect(["", " ", "wide", "0", "-1", "2.1", "NaN", "Infinity"].map(parseZoom)).toEqual(Array(8).fill(null));
+    expect(clampZoom(0.35, ZOOM_MIN)).toBe(ZOOM_MIN);
   });
 });
 
 describe("ピンチと、Ctrl を押しながらのスクロール", () => {
   const turn = (zoom: number, deltas: readonly number[], gesture: "pinch" | "scroll"): number =>
-    deltas.reduce((current, delta) => turnZoom(current, delta, gesture), zoom);
+    deltas.reduce((current, delta) => clampZoom(current * wheelRatio(delta, gesture), ZOOM_MIN), zoom);
 
   it("マウスのホイールは 1 目盛りで 2 割ほど変わる。上に回すと拡大", () => {
     expect(turn(1, [-100], "scroll")).toBeCloseTo(1.221, 3);

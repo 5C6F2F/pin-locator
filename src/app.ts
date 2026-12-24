@@ -11,7 +11,8 @@ import { byId, h } from "./view/dom";
 import { loadJapaneseFont } from "./view/fonts";
 import { onRadioChange, syncRadios } from "./view/radios";
 import { renderDetail, renderResults, type SidebarHandlers } from "./view/sidebar";
-import { REDUCED_MOTION, createStage, type Stage } from "./view/stage";
+import { REDUCED_MOTION } from "./view/media";
+import { createStage, type Stage } from "./view/stage";
 import { setUpThemeControl } from "./view/theme";
 import { setUpTips } from "./view/tip";
 

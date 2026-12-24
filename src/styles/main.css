@@ -334,6 +334,8 @@ body {
   background-image: radial-gradient(var(--mat-dot) 1px, transparent 1.2px);
   background-size: 16px 16px;
   padding: 12px 16px;
+  /* 図の上のピンチは図だけを拡大する（src/view/stage.ts）。1 本の指のスクロールはブラウザーに任せる */
+  touch-action: pan-x pan-y;
 }
 
 /* 枠の幅に合わせる縦長の基板では、スクロールバーの有無で図の大きさが変わらないようにする */
@@ -1456,23 +1458,33 @@ body {
 
   .stage-frame {
     order: 3;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 指で動かしやすいように、図の幅いっぱいに広げる */
+  .zoom-control {
+    gap: 12px;
+    padding: 0 16px 0 14px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--panel);
+  }
+
+  .zoom-slider {
+    --thumb: 24px;
+    flex: 1;
+    height: 44px;
   }
 
   .hidden-pins,
-  .zoom-control,
   .is-wide-only {
     display: none;
   }
 
   .stage {
     /* 縦に長い基板でも、下の詳細まで指が届くようにする */
-    max-height: 80svh;
+    height: min(80svh, var(--natural-height));
     padding: 8px;
-  }
-
-  /* 文字が読める大きさを保ち、横にスクロールして見る */
-  .board {
-    width: max(100%, calc(var(--vb-w) * var(--scale-min-narrow) * 1px));
   }
 
   .detail-scroll {
