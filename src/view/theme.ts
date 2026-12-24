@@ -1,23 +1,11 @@
-export type ThemeChoice = "system" | "light" | "dark";
+import { preference } from "./preference";
+import { onRadioChange, syncRadios } from "./radios";
 
-/** public/theme-init.js と同じキーを使う */
-const STORAGE_KEY = "nucleo-pin-locator:theme";
+/** キーは public/theme-init.js と合わせる */
+const THEME = preference("配色", "nucleo-pin-locator:theme", ["system", "light", "dark"]);
+type ThemeChoice = ReturnType<typeof THEME.read>;
 
-export const isThemeChoice = (value: string): value is ThemeChoice =>
-  value === "system" || value === "light" || value === "dark";
-
-export const readTheme = (): ThemeChoice => {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY) ?? "system";
-    return isThemeChoice(stored) ? stored : "system";
-  } catch (error: unknown) {
-    // ストレージが使えない環境（プライベートブラウズの一部など）ではシステムの設定に従う
-    console.warn("配色の設定を読み込めませんでした", error);
-    return "system";
-  }
-};
-
-export const applyTheme = (choice: ThemeChoice): void => {
+const applyTheme = (choice: ThemeChoice): void => {
   const root = document.documentElement;
   if (choice === "system") {
     delete root.dataset["theme"];
@@ -26,14 +14,15 @@ export const applyTheme = (choice: ThemeChoice): void => {
   }
 };
 
-export const saveTheme = (choice: ThemeChoice): void => {
-  try {
-    if (choice === "system") {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } else {
-      window.localStorage.setItem(STORAGE_KEY, choice);
-    }
-  } catch (error: unknown) {
-    console.warn("配色の設定を保存できませんでした。この画面を開いている間だけ反映します", error);
-  }
+/** 保存された配色を反映し、配色の切り替えを使えるようにする */
+export const setUpThemeControl = (): void => {
+  const theme = THEME.read();
+  applyTheme(theme);
+  syncRadios("theme", theme);
+  onRadioChange("theme", (value) => {
+    const choice = THEME.parse(value);
+    if (choice === null) return;
+    applyTheme(choice);
+    THEME.save(choice);
+  });
 };

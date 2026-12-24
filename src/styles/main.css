@@ -170,6 +170,10 @@ input {
   border: 0;
 }
 
+.segmented[hidden] {
+  display: none;
+}
+
 .segmented legend {
   float: left;
   margin-right: 8px;
@@ -238,6 +242,13 @@ body {
   min-height: 0;
 }
 
+.stage-frame {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+
 .stage {
   position: relative;
   display: grid;
@@ -260,6 +271,62 @@ body {
   max-height: calc(var(--vb-h) * 12px);
   margin: auto;
   user-select: none;
+}
+
+/*
+ * 縦長の基板は、全体を収めると文字が小さくなるので、幅いっぱいに広げて縦にスクロールする。
+ * ノート PC のように幅も足りないときは、左右の端の余白とピン番号が隠れるところ（108%）まで大きくする。
+ */
+@media (min-width: 981px) {
+  .stage[data-zoom="wide"] .board {
+    width: max(
+      100%,
+      calc(var(--vb-w) * var(--scale-min) * 1px),
+      min(108%, calc(var(--vb-w) * var(--scale-min-narrow) * 1px))
+    );
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: var(--vb-w) / var(--vb-h);
+  }
+}
+
+/* 枠の外に隠れたピンの案内。ピンのない基板の中央に重ねる */
+.hidden-pins {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px 5px 10px;
+  translate: -50% 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold-hi);
+  color: #0b0d0c;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hidden-pins[hidden] {
+  display: none;
+}
+
+.hidden-pins.is-above {
+  top: 12px;
+}
+
+.hidden-pins.is-below {
+  bottom: 12px;
+}
+
+.hidden-pins:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /*
@@ -1327,8 +1394,16 @@ body {
     max-height: 40vh;
   }
 
-  .stage {
+  .stage-frame {
     order: 3;
+  }
+
+  .hidden-pins,
+  #zoom-control {
+    display: none;
+  }
+
+  .stage {
     /* 縦に長い基板でも、下の詳細まで指が届くようにする */
     max-height: 80svh;
     padding: 8px;

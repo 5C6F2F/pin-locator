@@ -10,7 +10,7 @@ import { NUCLEO_H723ZG } from "../nucleo-h723zg/board";
 import { createBoardModel } from "./domain/board-model";
 import { renderFigure } from "./view/board-svg";
 import { loadJapaneseFont } from "./view/fonts";
-import { setUpThemeControl } from "./view/theme-control";
+import { setUpThemeControl } from "./view/theme";
 
 const BOARDS = [NUCLEO_G431KB, NUCLEO_F446RE, NUCLEO_F207ZG, NUCLEO_H723ZG];
 

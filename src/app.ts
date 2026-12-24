@@ -4,20 +4,17 @@ import "./styles/main.css";
 
 import type { BoardDefinition, Target } from "./data/board";
 import { createBoardModel, sameTarget, targetOfLocation, type BoardModel } from "./domain/board-model";
-import type { Location } from "./domain/locations";
 import { search, type Hit } from "./domain/search";
 import { reduce, stateFromSearchParams, stateToSearchParams, type Action, type AppState } from "./domain/state";
 import { renderBoard } from "./view/board-svg";
 import { byId, h } from "./view/dom";
 import { loadJapaneseFont } from "./view/fonts";
+import { onRadioChange, syncRadios } from "./view/radios";
 import { renderDetail, renderResults, type SidebarHandlers } from "./view/sidebar";
-import { setUpThemeControl, syncRadios } from "./view/theme-control";
+import { REDUCED_MOTION, createStage, type Stage } from "./view/stage";
+import { setUpThemeControl } from "./view/theme";
 import { setUpTips } from "./view/tip";
 
-const NARROW = window.matchMedia("(max-width: 980px)");
-const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-const stage = byId("stage", HTMLElement);
 const input = byId("q", HTMLInputElement);
 const clear = byId("clear", HTMLButtonElement);
 const form = byId("search-form", HTMLFormElement);
@@ -39,44 +36,6 @@ const firstTarget = (hits: readonly Hit[]): Target | null => {
     case "connector":
       return null;
   }
-};
-
-/* ---------- 基板の該当ピンを見える位置へ ---------- */
-
-const pinElement = (location: Location): SVGElement | null => {
-  const el = stage.querySelector(`.pin-site[data-key="${location.key}"]`);
-  return el instanceof SVGElement ? el : null;
-};
-
-/** 図の枠の中だけをスクロールしてピンを中央に寄せる。ページ全体は動かさない */
-const centerInStage = (location: Location): void => {
-  const el = pinElement(location);
-  if (el === null || (stage.scrollWidth <= stage.clientWidth && stage.scrollHeight <= stage.clientHeight)) return;
-  const pin = el.getBoundingClientRect();
-  const box = stage.getBoundingClientRect();
-  stage.scrollTo({
-    left: stage.scrollLeft + pin.left + pin.width / 2 - (box.left + box.width / 2),
-    top: stage.scrollTop + pin.top + pin.height / 2 - (box.top + box.height / 2),
-    behavior: REDUCED_MOTION.matches ? "auto" : "smooth",
-  });
-};
-
-const flash = (location: Location): void => {
-  const el = pinElement(location);
-  if (el === null) return;
-  el.classList.remove("is-flash");
-  // 再生し直すためにレイアウトを確定させてからクラスを付け直す
-  void el.getBoundingClientRect();
-  el.classList.add("is-flash");
-};
-
-/** 詳細の表から呼ぶ。図が画面の外ならページも動かす */
-const reveal = (location: Location): void => {
-  if (NARROW.matches) {
-    stage.scrollIntoView({ block: "nearest", behavior: REDUCED_MOTION.matches ? "auto" : "smooth" });
-  }
-  centerInStage(location);
-  flash(location);
 };
 
 /* ---------- 状態の保持と描画 ---------- */
@@ -112,15 +71,15 @@ const syncUrl = (state: AppState): void => {
 };
 
 const render =
-  (model: BoardModel, handlers: () => SidebarHandlers) =>
+  (model: BoardModel, stage: Stage, handlers: () => SidebarHandlers) =>
   (state: AppState, prev: AppState | null): void => {
     const result = search(model, state.query);
-    const selected = new Set(state.selected === null ? [] : model.locationsOf(state.selected).map((l) => l.key));
+    const selectedLocations = state.selected === null ? [] : model.locationsOf(state.selected);
+    const selected = new Set(selectedLocations.map((l) => l.key));
     const selectionChanged = prev === null || !sameTarget(prev.selected, state.selected);
     const animateCount = !REDUCED_MOTION.matches && (selectionChanged || prev.countFrom !== state.countFrom);
-    const scroll = { left: stage.scrollLeft, top: stage.scrollTop };
 
-    stage.replaceChildren(
+    stage.draw(
       renderBoard({
         model,
         face: state.face,
@@ -132,15 +91,9 @@ const render =
         onToggle: (loc) => handlers().onToggle(targetOfLocation(loc)),
         onToggleTarget: (target) => handlers().onToggle(target),
       }),
+      model.locations.filter((l) => result.marks.has(l.key) || selected.has(l.key)),
     );
-    stage.scrollLeft = scroll.left;
-    stage.scrollTop = scroll.top;
-
-    // 狭い画面では図の一部しか見えないので、選んだピンを枠の中央へ寄せる
-    const [firstLocation] = state.selected === null ? [] : model.locationsOf(state.selected);
-    if (selectionChanged && firstLocation !== undefined) {
-      window.requestAnimationFrame(() => centerInStage(firstLocation));
-    }
+    if (selectionChanged) window.requestAnimationFrame(() => stage.bringIntoView(selectedLocations));
 
     results.replaceChildren(renderResults(model, result, state.query, state.selected, handlers()));
     detail.replaceChildren(renderDetail(model, state.selected, state.countFrom, handlers()));
@@ -162,6 +115,7 @@ export const startApp = (board: BoardDefinition): void => {
   setUpThemeControl();
   setUpTips();
   const model = createBoardModel(board);
+  const stage = createStage({ zoomable: board.layout.zoomable, locations: model.locations });
 
   filters.replaceChildren(
     ...board.filters.map((f) =>
@@ -175,13 +129,13 @@ export const startApp = (board: BoardDefinition): void => {
       store.dispatch({ type: "query", query });
       input.focus({ preventScroll: true });
     },
-    onReveal: reveal,
+    onReveal: stage.reveal,
   });
 
   const store = createStore(
     stateFromSearchParams(model, new URLSearchParams(window.location.search)),
     (state, action) => reduce(model, state, action),
-    render(model, handlers),
+    render(model, stage, handlers),
   );
 
   input.addEventListener("input", () => store.dispatch({ type: "query", query: input.value }));
@@ -210,14 +164,8 @@ export const startApp = (board: BoardDefinition): void => {
     }
   });
 
-  document.querySelectorAll<HTMLInputElement>('input[name="face"]').forEach((radio) =>
-    radio.addEventListener("change", () =>
-      store.dispatch({ type: "face", face: radio.value === "bottom" ? "bottom" : "top" }),
-    ),
-  );
-  document.querySelectorAll<HTMLInputElement>('input[name="count"]').forEach((radio) =>
-    radio.addEventListener("change", () =>
-      store.dispatch({ type: "countFrom", countFrom: radio.value === "bottom" ? "bottom" : "top" }),
-    ),
+  onRadioChange("face", (value) => store.dispatch({ type: "face", face: value === "bottom" ? "bottom" : "top" }));
+  onRadioChange("count", (value) =>
+    store.dispatch({ type: "countFrom", countFrom: value === "bottom" ? "bottom" : "top" }),
   );
 };

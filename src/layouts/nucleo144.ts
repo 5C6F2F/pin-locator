@@ -11,8 +11,9 @@ const ROW1_Y = 31.74;
 
 const MORPHO = { outer: 3.25, inner: 3.25 + PITCH } as const;
 const ZIO = { outer: 10.87, inner: 10.87 + PITCH } as const;
-/** 2 列分の呼び名を、コネクタの基板内側に並べる */
-const NAME = { outer: 15.3, inner: 20.1 } as const;
+/** 2 列分の呼び名を、コネクタの基板内側に並べる。右の内側の列は、AGND がマイコンのリードに触れないように寄せる */
+const NAME_LEFT = { outer: 15.2, inner: 19.9 } as const;
+const NAME_RIGHT = { outer: 15.2, inner: 19.5 } as const;
 
 const USB_CX = 48.9;
 
@@ -67,7 +68,7 @@ export const nucleo144 = ({ stlink, separationY }: Nucleo144Options): BoardLayou
       title: { x: (ZIO.outer + ZIO.inner) / 2, y: y(5) - TITLE_ABOVE },
       ruler: { x: ZIO.outer - 2.45, size: "small" },
       gutter: false,
-      nameX: NAME,
+      nameX: NAME_LEFT,
     },
     {
       id: "CN9",
@@ -78,7 +79,7 @@ export const nucleo144 = ({ stlink, separationY }: Nucleo144Options): BoardLayou
       title: { x: (ZIO.outer + ZIO.inner) / 2, y: y(28) + TITLE_BELOW },
       ruler: { x: ZIO.outer - 2.45, size: "small" },
       gutter: false,
-      nameX: NAME,
+      nameX: NAME_LEFT,
     },
     {
       // D7 と D8 の間が 160 mil 空く Arduino の配置に合わせて 0.6 段ずれる
@@ -90,7 +91,7 @@ export const nucleo144 = ({ stlink, separationY }: Nucleo144Options): BoardLayou
       title: { x: WIDTH - (ZIO.outer + ZIO.inner) / 2, y: y(1.4) - TITLE_ABOVE },
       ruler: { x: WIDTH - ZIO.outer + 2.45, size: "small" },
       gutter: false,
-      nameX: mirror(NAME),
+      nameX: mirror(NAME_RIGHT),
     },
     {
       id: "CN10",
@@ -101,14 +102,15 @@ export const nucleo144 = ({ stlink, separationY }: Nucleo144Options): BoardLayou
       title: { x: WIDTH - (ZIO.outer + ZIO.inner) / 2, y: y(28) + TITLE_BELOW },
       ruler: { x: WIDTH - ZIO.outer + 2.45, size: "small" },
       gutter: false,
-      nameX: mirror(NAME),
+      nameX: mirror(NAME_RIGHT),
     },
   ],
-  nameFont: 1.6,
+  nameFont: 1.8,
   legendY: HEIGHT + 8.4,
   usbX: USB_CX,
   watermark: { y: 80, size: 7, noteSize: 1.5, note: ["左右が反転しています"] },
   minScale: { wide: 5.66, narrow: 6.79 },
+  zoomable: true,
   drawSlots: () => (separationY === null ? null : mouseBites(separationY)),
   drawParts: (kit) => [
     usbTop(USB_CX),

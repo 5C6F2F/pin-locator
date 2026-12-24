@@ -47,6 +47,7 @@ export const NUCLEO_32: BoardLayout = {
   usbX: USB_CX,
   watermark: { y: 27, size: 3.4, noteSize: 1, note: ["左右が反転", "しています"] },
   minScale: { wide: 7.5, narrow: 5.1 },
+  zoomable: false,
   drawSlots: () => null,
   drawParts: (kit) => [
     usbTop(USB_CX),

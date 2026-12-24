@@ -22,12 +22,22 @@
           <label><input type="radio" name="count" value="top" checked /><span>上から</span></label>
           <label><input type="radio" name="count" value="bottom" /><span>下から</span></label>
         </fieldset>
+        <!-- 縦長の基板だけで使う。src/view/stage.ts が表示する -->
+        <fieldset class="segmented" id="zoom-control" hidden>
+          <legend>図の大きさ</legend>
+          <label><input type="radio" name="zoom" value="wide" checked /><span>拡大</span></label>
+          <label><input type="radio" name="zoom" value="whole" /><span>全体</span></label>
+        </fieldset>
         <!-- include theme-control.html -->
       </div>
     </header>
 
     <main class="layout">
-      <section class="stage" id="stage" aria-label="基板の図（上が USB コネクタ側）"></section>
+      <div class="stage-frame">
+        <section class="stage" id="stage" aria-label="基板の図（上が USB コネクタ側）"></section>
+        <button type="button" class="hidden-pins is-above" id="hidden-above" hidden></button>
+        <button type="button" class="hidden-pins is-below" id="hidden-below" hidden></button>
+      </div>
 
       <aside class="panel">
         <div class="finder">

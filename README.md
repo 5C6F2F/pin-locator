@@ -111,8 +111,8 @@ nucleo-*/       ボードごとのページとデータ
 src/
   data/         ボードのデータの型と、Nucleo-144 に共通の接続表
   layouts/      基板の形とコネクタの位置（Nucleo-32、64、144）
-  domain/       検索、位置と段数の計算、状態と URL の変換（DOM を使わない純粋な関数）
-  view/         基板の SVG、検索結果と詳細、吹き出し、配色の切り替え
+  domain/       検索、位置と段数と表示範囲の計算、状態と URL の変換（DOM を使わない純粋な関数）
+  view/         基板の SVG と拡大表示、検索結果と詳細、吹き出し、配色の切り替え
   styles/       CSS（light-dark() でライトとダークを切り替え）
 templates/      各ページに差し込む HTML の共通部分
 build/          ビルド時に使う処理（sitemap.xml の生成）
