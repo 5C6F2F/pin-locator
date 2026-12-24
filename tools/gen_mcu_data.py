@@ -45,6 +45,8 @@ class Source:
     gpio: str
     io_count: int
     """パッケージの I/O ピンの数。取り違えに気づけるように確かめる"""
+    absent: tuple[str, ...] = ()
+    """GPIO の XML をほかのチップと共用していて、名前は出てくるがこのチップにはない周辺機能"""
 
 
 SOURCES: Final[dict[str, Source]] = {
@@ -52,6 +54,7 @@ SOURCES: Final[dict[str, Source]] = {
     "nucleo-g431kb": Source("mcu/STM32G431K(6-8-B)Tx.xml", "mcu/IP/GPIO-STM32G43x_gpio_v1_0_Modes.xml", 26),
     "nucleo-f207zg": Source("mcu/STM32F207Z(C-E-F-G)Tx.xml", "mcu/IP/GPIO-STM32F217_gpio_v1_0_Modes.xml", 114),
     "nucleo-h723zg": Source("mcu/STM32H723ZGTx.xml", "mcu/IP/GPIO-STM32H72_gpio_v1_0_Modes.xml", 114),
+    "nucleo-h753zi": Source("mcu/STM32H753ZITx.xml", "mcu/IP/GPIO-STM32H747_gpio_v1_0_Modes.xml", 114, ("DSIHOST",)),
 }
 
 
@@ -156,8 +159,19 @@ def build_pin(pad: str, position: int, package_signals: list[str], afs: dict[str
     return McuPin(name=pad.removesuffix("_C"), position=position, signals=(*with_af, *additional))
 
 
-def build(mcu_root: ET.Element, gpio_root: ET.Element, io_count: int) -> list[McuPin]:
-    afs = af_table(gpio_root)
+def without(afs: dict[str, dict[str, int]], absent: tuple[str, ...]) -> dict[str, dict[str, int]]:
+    """チップにない周辺機能の信号を除く。1 つも当たらない名前は書き間違いとみなす。"""
+    unused = [name for name in absent if not any(sig.startswith(f"{name}_") for sigs in afs.values() for sig in sigs)]
+    if unused:
+        raise SourceError(f"除こうとした周辺機能が GPIO の定義にありません: {', '.join(unused)}")
+    return {
+        pad: {sig: af for sig, af in sigs.items() if not any(sig.startswith(f"{name}_") for name in absent)}
+        for pad, sigs in afs.items()
+    }
+
+
+def build(mcu_root: ET.Element, gpio_root: ET.Element, io_count: int, absent: tuple[str, ...]) -> list[McuPin]:
+    afs = without(af_table(gpio_root), absent)
     pins = [
         build_pin(pad, position, sigs, afs.get(pad, {}))
         for pad, position, sigs in io_pins(mcu_root)
@@ -207,7 +221,7 @@ def render(pins: list[McuPin], source: Source) -> str:
 
 def generate(board: str, mcu: Path | None, gpio: Path | None) -> str:
     source = SOURCES[board]
-    pins = build(load(mcu, source.mcu), load(gpio, source.gpio), source.io_count)
+    pins = build(load(mcu, source.mcu), load(gpio, source.gpio), source.io_count, source.absent)
     out = ROOT / board / "mcu.generated.ts"
     out.write_text(render(pins, source), encoding="utf-8")
     return f"{out.relative_to(ROOT)} に {len(pins)} ピン分を書き出しました"

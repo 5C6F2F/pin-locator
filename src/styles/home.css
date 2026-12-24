@@ -10,8 +10,11 @@ body.home {
 }
 
 .shelf-mat {
-  /* 基板 4 枚と間隔で幅およそ 292 mm、USB と LAN のはみ出しを含めて高さ 142 mm */
-  --mm: clamp(2.4px, min(calc((100vw - 48px) / 292), calc((100svh - 292px) / 142)), 6px);
+  /*
+   * 5 枚が 1 列に並ぶ大きさにする。G431KB の幅は基板ではなく名前で決まるので、左右の余白と合わせて 230px とみる。
+   * 残りの 4 枚と間隔で幅 368 mm、USB と LAN のはみ出しを含めて高さ 142 mm。
+   */
+  --mm: clamp(2.4px, min(calc((100vw - 230px) / 368), calc((100svh - 292px) / 142)), 6px);
 
   display: grid;
   align-content: center;

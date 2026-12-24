@@ -48,6 +48,11 @@ export const CATEGORY_LABEL: Readonly<Record<Category, string>> = {
 const RULES: readonly (readonly [RegExp, Category])[] = [
   [/^TIM\d+_CH\d+N?$/, "pwm"],
   [/^(LP)?TIM\d+_/, "timer"],
+  // コンパレータから入るブレーク入力
+  [/^COMP_TIM\d+_/, "timer"],
+  // H7 の高分解能タイマ。CHA1〜CHE2 が出力で、ほかは外部イベントや同期の端子
+  [/^HRTIM\d*_CH[A-F]\d$/, "pwm"],
+  [/^HRTIM\d*_/, "timer"],
   [/^(LPU|US?)ART\d+_/, "uart"],
   [/^(SPI\d+|I2S\d*)_/, "spi"],
   [/^(FMP)?I2C\d+_/, "i2c"],

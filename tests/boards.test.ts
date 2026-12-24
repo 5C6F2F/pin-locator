@@ -3,12 +3,13 @@ import { NUCLEO_F207ZG } from "../nucleo-f207zg/board";
 import { NUCLEO_F446RE } from "../nucleo-f446re/board";
 import { NUCLEO_G431KB } from "../nucleo-g431kb/board";
 import { NUCLEO_H723ZG } from "../nucleo-h723zg/board";
+import { NUCLEO_H753ZI } from "../nucleo-h753zi/board";
 import type { Note } from "../src/data/board";
 import { createBoardModel } from "../src/domain/board-model";
 import { search } from "../src/domain/search";
 
 /** どのボードにも当てはまる約束。ボードを足したらここに加える */
-const BOARDS = [NUCLEO_G431KB, NUCLEO_F446RE, NUCLEO_F207ZG, NUCLEO_H723ZG];
+const BOARDS = [NUCLEO_G431KB, NUCLEO_F446RE, NUCLEO_F207ZG, NUCLEO_H723ZG, NUCLEO_H753ZI];
 
 describe.each(BOARDS.map((board) => [board.name, board] as const))("%s", (_name, board) => {
   const model = createBoardModel(board);

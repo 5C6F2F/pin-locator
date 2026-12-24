@@ -3,9 +3,10 @@ import { MCU_PINS as F207ZG } from "../nucleo-f207zg/mcu.generated";
 import { MCU_PINS as F446RE } from "../nucleo-f446re/mcu.generated";
 import { MCU_PINS as G431KB } from "../nucleo-g431kb/mcu.generated";
 import { MCU_PINS as H723ZG } from "../nucleo-h723zg/mcu.generated";
+import { MCU_PINS as H753ZI } from "../nucleo-h753zi/mcu.generated";
 import { categoryOf } from "../src/domain/categories";
 
-const CHIPS = { F446RE, G431KB, F207ZG, H723ZG } as const;
+const CHIPS = { F446RE, G431KB, F207ZG, H723ZG, H753ZI } as const;
 
 describe.each(Object.entries(CHIPS))("%s の信号の分類", (_name, pins) => {
   const signals = [...new Set(pins.flatMap((p) => p.signals.map((s) => s.name)))];
@@ -36,6 +37,8 @@ describe("名前の付き方が違う信号", () => {
     ["ETH_REF_CLK", "eth"],
     ["TIM1_CH3N", "pwm"],
     ["TIM1_BKIN2", "timer"],
+    ["HRTIM_CHA1", "pwm"],
+    ["HRTIM_EEV10", "timer"],
   ] as const)("%s は %s", (signal, category) => {
     expect(categoryOf(signal)).toBe(category);
   });

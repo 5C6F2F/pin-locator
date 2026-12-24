@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NUCLEO_F207ZG } from "../nucleo-f207zg/board";
 import { NUCLEO_H723ZG } from "../nucleo-h723zg/board";
+import { NUCLEO_H753ZI } from "../nucleo-h753zi/board";
 import { createBoardModel } from "../src/domain/board-model";
 import { search } from "../src/domain/search";
 import { INITIAL_STATE, reduce, stateToSearchParams } from "../src/domain/state";
@@ -24,6 +25,7 @@ const ETHERNET = [
 const BOARDS = [
   { board: NUCLEO_F207ZG, powerSwitch: "PG6", ethernetPlaces: 12 },
   { board: NUCLEO_H723ZG, powerSwitch: "PD10", ethernetPlaces: 10 },
+  { board: NUCLEO_H753ZI, powerSwitch: "PD10", ethernetPlaces: 10 },
 ] as const;
 
 describe.each(BOARDS.map((b) => [b.board.name, b] as const))(
