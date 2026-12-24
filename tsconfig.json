@@ -17,8 +17,9 @@
     "useUnknownInCatchVariables": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "nucleo-*", "tests", "vite.config.ts"]
+  "include": ["src", "nucleo-*", "build", "tests", "vite.config.ts"]
 }

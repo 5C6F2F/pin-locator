@@ -46,7 +46,7 @@ python3 tools/gen_mcu_data.py nucleo-g431kb       # 1 つのボードだけ
 1. `tools/gen_mcu_data.py` の `SOURCES` に、チップの XML と I/O の本数を加えます。`nucleo-xxxx/` ディレクトリを作ってからスクリプトを動かすと、`mcu.generated.ts` ができます。
 2. `nucleo-xxxx/board.ts` に、コネクタの表、はんだブリッジの既定値、電源、検索の別名を書きます。ピン名の打ち間違いは型検査で見つかります。
 3. 基板の形は `src/layouts/` から選びます。Nucleo-32、64、144 があり、同じ形ならそのまま使えます。
-4. `nucleo-xxxx/index.html` と `main.ts` を、ほかのボードから写して直します。ビルドの対象には自動で入ります。
+4. `nucleo-xxxx/index.html` と `main.ts` を、ほかのボードから写して直します。ビルドの対象と `sitemap.xml` には自動で入ります。
 5. `index.html` と `src/home.ts` にそのボードを加えると、一覧に出ます。
 6. `tests/boards.test.ts` の `BOARDS` と `tests/families.test.ts` の `CHIPS` にそのボードを加え、`tests/nucleo-xxxx/` にテストを書きます。
 
@@ -77,6 +77,8 @@ docker run --rm -it -u 1000:1000 -e HOME=/tmp/home -v "$PWD":/app -w /app -p 517
 `routes` の末尾は `/*` ではなく `*` にしています。`/*` にすると、`/tools/pin-locator?q=CAN` のように `/` のない URL がこの Worker に届かず、404 になります。
 
 以前の URL（`https://5c6f2f.com/nucleo-f446re-pin-locator/`）から `/tools/pin-locator/nucleo-f446re/` への転送は、Cloudflare の Redirect Rules で設定します。検索語を引き継げるように、クエリも転送します。
+
+`sitemap.xml` には一覧と各ボードのページの URL が入ります。ビルドのたびに作り直すので、手で直す必要はありません。
 
 ### 手元からデプロイする
 
@@ -113,6 +115,7 @@ src/
   view/         基板の SVG、検索結果と詳細、吹き出し、配色の切り替え
   styles/       CSS（light-dark() でライトとダークを切り替え）
 templates/      各ページに差し込む HTML の共通部分
+build/          ビルド時に使う処理（sitemap.xml の生成）
 tests/          データの整合性と検索のテスト
 tools/          ピンデータの生成スクリプト
 public/         _headers、404 ページ、配色の初期化スクリプト、第三者のライセンス表示

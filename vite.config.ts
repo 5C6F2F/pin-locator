@@ -2,20 +2,24 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { pageUrls, renderSitemap } from "./build/sitemap.ts";
 
 const ROOT = import.meta.dirname;
+const ORIGIN = "https://5c6f2f.com";
+/** 5c6f2f.com/tools/pin-locator/ で配信する。wrangler.jsonc の assets.base_path と合わせる */
+const BASE = "/tools/pin-locator/";
 
-/** トップページと、nucleo- で始まるディレクトリのページ。ボードを足してもここは直さなくてよい */
-const pages = (): Readonly<Record<string, string>> => {
-  const boards = readdirSync(ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("nucleo-"))
-    .map((entry) => entry.name)
-    .filter((name) => existsSync(join(ROOT, name, "index.html")));
-  return Object.fromEntries([
-    ["index", join(ROOT, "index.html")],
-    ...boards.map((name) => [name, join(ROOT, name, "index.html")] as const),
-  ]);
-};
+/** nucleo- で始まり、ページのあるディレクトリ。ボードを足してもここは直さなくてよい */
+const BOARD_DIRS: readonly string[] = readdirSync(ROOT, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && entry.name.startsWith("nucleo-"))
+  .map((entry) => entry.name)
+  .filter((name) => existsSync(join(ROOT, name, "index.html")))
+  .toSorted();
+
+const PAGES: Readonly<Record<string, string>> = Object.fromEntries([
+  ["index", join(ROOT, "index.html")],
+  ...BOARD_DIRS.map((name) => [name, join(ROOT, name, "index.html")] as const),
+]);
 
 const INCLUDE = /<!--\s*include\s+([\w./-]+)((?:\s+\w+="[^"]*")*)\s*-->/g;
 const VARIABLE = /\{\{(\w+)\}\}/g;
@@ -37,17 +41,25 @@ const htmlIncludes = (): Plugin => ({
   transformIndexHtml: { order: "pre", handler: expandIncludes },
 });
 
+/** 全ページの URL を書いた sitemap.xml を出力に加える */
+const sitemap = (): Plugin => ({
+  name: "sitemap",
+  apply: "build",
+  generateBundle() {
+    this.emitFile({ type: "asset", fileName: "sitemap.xml", source: renderSitemap(pageUrls(ORIGIN, BASE, BOARD_DIRS)) });
+  },
+});
+
 export default defineConfig({
-  // 5c6f2f.com/tools/pin-locator/ で配信する。wrangler.jsonc の assets.base_path と合わせる
-  base: "/tools/pin-locator/",
-  plugins: [htmlIncludes()],
+  base: BASE,
+  plugins: [htmlIncludes(), sitemap()],
   build: {
     target: "es2023",
     outDir: "dist",
     emptyOutDir: true,
     // CSP（public/_headers）で data: のフォントを禁じているので、小さなファイルも埋め込まない
     assetsInlineLimit: 0,
-    rolldownOptions: { input: pages() },
+    rolldownOptions: { input: PAGES },
   },
   test: {
     include: ["tests/**/*.test.ts"],
