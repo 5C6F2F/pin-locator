@@ -11,9 +11,9 @@
           <span class="title-tool">ピンロケーター</span>
         </h1>
       </div>
-      <div class="controls" id="controls">
-        <!-- 左端が 50%（狭い画面では全体が収まる倍率）、中央が 100%、右端が 200%。狭い画面では図のすぐ上に移す（src/view/zoom-slider.ts） -->
-        <div class="zoom-control" id="zoom-control">
+      <div class="controls">
+        <!-- 左端が 50%、中央が 100%、右端が 200%（src/domain/zoom.ts）。狭い画面では誤って触れやすいので隠し、ピンチで変える -->
+        <div class="zoom-control">
           <span class="zoom-rate" id="zoom-rate" aria-hidden="true"></span>
           <span class="zoom-slider">
             <i></i><i></i><i></i>

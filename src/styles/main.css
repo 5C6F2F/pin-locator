@@ -1458,25 +1458,10 @@ body {
 
   .stage-frame {
     order: 3;
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* 指で動かしやすいように、図の幅いっぱいに広げる */
-  .zoom-control {
-    gap: 12px;
-    padding: 0 16px 0 14px;
-    border-bottom: 1px solid var(--rule);
-    background: var(--panel);
-  }
-
-  .zoom-slider {
-    --thumb: 24px;
-    flex: 1;
-    height: 44px;
   }
 
   .hidden-pins,
+  .zoom-control,
   .is-wide-only {
     display: none;
   }
