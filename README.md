@@ -97,7 +97,7 @@ Cloudflare の Workers Builds を使うと、GitHub の main ブランチに pus
 
 テストが失敗すると、そこで止まってデプロイされません。
 
-`public/_headers` で `/tools/pin-locator/assets/*` に長期キャッシュを、全体に CSP などのセキュリティヘッダーを付けています。CSP は外部のスクリプトとフォントを読み込まない前提です。外部のアクセス解析などを足すときは CSP も直してください。
+`public/_headers` で `/tools/pin-locator/assets/*` に長期キャッシュを、全体に CSP などのセキュリティヘッダーを付けています。CSP で許可している外部のスクリプトは、Cloudflare が自動で挿入する Web Analytics（`static.cloudflareinsights.com`）だけです。ほかの外部サービスを足すときは CSP も直してください。
 
 ## 構成
 
