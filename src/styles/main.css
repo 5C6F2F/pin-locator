@@ -170,10 +170,6 @@ input {
   border: 0;
 }
 
-.segmented[hidden] {
-  display: none;
-}
-
 .segmented legend {
   float: left;
   margin-right: 8px;
@@ -273,19 +269,14 @@ body {
   user-select: none;
 }
 
-/*
- * 縦長の基板は、全体を収めると文字が小さくなるので、幅いっぱいに広げて縦にスクロールする。
- * ノート PC のように幅も足りないときは、左右の端の余白とピン番号が隠れるところ（108%）まで大きくする。
- */
+/* 全体より大きくするとき。--zoom-scale は 1 mm あたりの画素数で、src/domain/zoom.ts で決める */
 @media (min-width: 981px) {
-  .stage[data-zoom="wide"] .board {
-    width: max(
-      100%,
-      calc(var(--vb-w) * var(--scale-min) * 1px),
-      min(108%, calc(var(--vb-w) * var(--scale-min-narrow) * 1px))
-    );
+  .stage:is([data-zoom="wide"], [data-zoom="max"]) .board {
+    width: calc(var(--vb-w) * var(--zoom-scale) * 1px);
     height: auto;
+    min-width: 0;
     min-height: 0;
+    max-width: none;
     max-height: none;
     aspect-ratio: var(--vb-w) / var(--vb-h);
   }
@@ -327,6 +318,81 @@ body {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
+}
+
+/* 拡大率バー。図の大きさを変えている間だけ、ピンのない基板の中央に重ねる */
+.zoom-bar {
+  position: absolute;
+  bottom: 60px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 6px 14px 6px 10px;
+  translate: -50% 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--panel);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms;
+}
+
+.zoom-bar:is(.is-shown, :hover, :has(:focus-visible)) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.zoom-bar label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 26px;
+  cursor: pointer;
+}
+
+/* 段階の点を結ぶ線 */
+.zoom-bar label + label::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--rule);
+}
+
+.zoom-bar input {
+  position: relative;
+  /* 次の段階から伸びる線より手前に出す */
+  z-index: 1;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  border: 2px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.zoom-bar input:checked {
+  width: 18px;
+  height: 18px;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.zoom-bar output {
+  min-width: 44px;
+  margin-left: 6px;
+  font-family: var(--font-tech);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /*
@@ -1399,7 +1465,8 @@ body {
   }
 
   .hidden-pins,
-  #zoom-control {
+  .zoom-bar,
+  .is-wide-only {
     display: none;
   }
 
@@ -1444,6 +1511,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .zoom-bar {
+    transition: none;
+  }
+
   .tick.is-animated,
   .pin-site.is-flash .pin-halo {
     animation: none;

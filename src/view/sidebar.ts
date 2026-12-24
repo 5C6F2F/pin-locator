@@ -144,13 +144,20 @@ export const renderResults = (
 
 /* ---------- 詳細 ---------- */
 
-type Hint = { readonly term: string; readonly isKey: boolean; readonly text: string };
+type Hint = {
+  readonly term: string;
+  readonly isKey: boolean;
+  readonly text: string;
+  /** 図を拡大・縮小できる、広い画面だけに出す */
+  readonly isWideOnly?: boolean;
+};
 
 /** 何も選んでいないときに出す操作の手引き */
 const HINTS: readonly Hint[] = [
   { term: "/", isKey: true, text: "検索欄へ移る" },
   { term: "Enter", isKey: true, text: "いちばん上の候補を選ぶ" },
   { term: "Esc", isKey: true, text: "検索語を消す" },
+  { term: "Ctrl + スクロール", isKey: true, text: "図の上で拡大・縮小する", isWideOnly: true },
   { term: "金色の丸", isKey: false, text: "検索に当てはまったピン" },
   { term: "青い丸", isKey: false, text: "選んでいるピン。もう一度押すと選択を外す" },
 ];
@@ -292,7 +299,10 @@ export const renderDetail = (
       h(
         "dl",
         { class: "hints" },
-        HINTS.flatMap((hint) => [h("dt", {}, hint.isKey ? h("kbd", {}, hint.term) : hint.term), h("dd", {}, hint.text)]),
+        HINTS.flatMap(({ term, isKey, text, isWideOnly = false }) => {
+          const cls = isWideOnly ? "is-wide-only" : null;
+          return [h("dt", { class: cls }, isKey ? h("kbd", {}, term) : term), h("dd", { class: cls }, text)];
+        }),
       ),
     );
   }

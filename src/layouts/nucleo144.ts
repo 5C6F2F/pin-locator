@@ -110,7 +110,7 @@ export const nucleo144 = ({ stlink, separationY }: Nucleo144Options): BoardLayou
   usbX: USB_CX,
   watermark: { y: 80, size: 7, noteSize: 1.5, note: ["左右が反転しています"] },
   minScale: { wide: 5.66, narrow: 6.79 },
-  zoomable: true,
+  tall: true,
   drawSlots: () => (separationY === null ? null : mouseBites(separationY)),
   drawParts: (kit) => [
     usbTop(USB_CX),

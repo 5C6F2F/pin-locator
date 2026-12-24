@@ -117,7 +117,7 @@ export const startApp = (board: BoardDefinition): void => {
   setUpThemeControl();
   setUpTips();
   const model = createBoardModel(board);
-  const stage = createStage({ zoomable: board.layout.zoomable, locations: model.locations });
+  const stage = createStage({ layout: board.layout, locations: model.locations });
 
   filters.replaceChildren(
     ...board.filters.map((f) =>

@@ -64,8 +64,8 @@ export type BoardLayout = {
   readonly watermark: { readonly y: number; readonly size: number; readonly noteSize: number; readonly note: readonly string[] };
   /** 文字が読めるように保つ、1 mm あたりの画素数の下限。narrow はスマートフォンなどの狭い画面 */
   readonly minScale: { readonly wide: number; readonly narrow: number };
-  /** 全体を画面の高さに収めると文字が小さくなる縦長の基板か。広い画面で、拡大と全体を切り替えられるようにする */
-  readonly zoomable: boolean;
+  /** 全体を画面の高さに収めると文字が小さくなる、縦長の基板か。広い画面では最初から拡大しておく */
+  readonly tall: boolean;
 };
 
 /** 基板の端から、ラベルの列までの距離 */
