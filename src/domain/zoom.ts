@@ -1,66 +1,74 @@
 import type { BoardLayout } from "../layouts/layout";
 
-/** 図の大きさ。whole は全体を枠に収め、wide と max は枠からはみ出した分をスクロールして見る */
-export const ZOOM_STEPS = ["whole", "wide", "max"] as const;
-export type ZoomStep = (typeof ZOOM_STEPS)[number];
-export type ZoomDirection = "in" | "out";
+/** 図の倍率。1 が最初の表示で、半分から 2 倍まで変えられる */
+export const ZOOM_MIN = 0.5;
+export const ZOOM_DEFAULT = 1;
+export const ZOOM_MAX = 2;
 
-/** 1 段階だけ動かす。端ではそのまま */
-export const shiftZoom = (step: ZoomStep, direction: ZoomDirection): ZoomStep =>
-  ZOOM_STEPS[ZOOM_STEPS.indexOf(step) + (direction === "in" ? 1 : -1)] ?? step;
+const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
-/* ---------- 段階ごとの縮尺 ---------- */
+export const clampZoom = (zoom: number): number => clamp(zoom, ZOOM_MIN, ZOOM_MAX);
 
-/** 小さい基板を大きな画面いっぱいに広げると見渡しにくいので、枠に合わせるときの上限（px/mm）。main.css と合わせる */
+/** 保存しておいた倍率を読む。範囲の外や数でないものは null */
+export const parseZoom = (value: string): number | null => {
+  const zoom = value.trim() === "" ? Number.NaN : Number(value);
+  return zoom >= ZOOM_MIN && zoom <= ZOOM_MAX ? zoom : null;
+};
+
+/* ---------- 100% のときの縮尺 ---------- */
+
+/** 小さい基板を大きな画面いっぱいに広げると見渡しにくいので、枠に合わせるときの上限（px/mm） */
 const FIT_LIMIT = 12;
 /** 縦長の基板で幅が足りないとき、左右の端の余白とピン番号が隠れるところまで広げる */
 const SIDE_OVERFLOW = 1.08;
-const WIDE_RATIO = 1.4;
-const MAX_RATIO = 1.45;
 
 type ZoomLayout = Pick<BoardLayout, "viewBox" | "minScale" | "tall">;
 
-/** 図を入れる枠の大きさ（px）から、段階ごとの 1 mm あたりの画素数を決める */
-export const zoomScales = (
+/**
+ * 図を入れる枠の大きさ（px）から、100% のときの 1 mm あたりの画素数を決める。
+ * 縦長の基板は文字が読めるように枠の幅に合わせ、ほかは全体を枠に収める。
+ */
+export const baseScale = (
   { viewBox, minScale, tall }: ZoomLayout,
   frame: { readonly width: number; readonly height: number },
-): Readonly<Record<ZoomStep, number>> => {
+): number => {
   const fitWidth = Math.min(frame.width / viewBox.width, FIT_LIMIT);
-  const whole = Math.max(minScale.wide, Math.min(fitWidth, frame.height / viewBox.height));
-  // 縦長の基板は、文字を大きくしつつ左右のラベルが隠れないように、枠の幅に合わせる
-  const wide = tall
-    ? Math.max(fitWidth, whole * SIDE_OVERFLOW, Math.min(fitWidth * SIDE_OVERFLOW, minScale.narrow))
-    : whole * WIDE_RATIO;
-  return { whole, wide, max: wide * MAX_RATIO };
+  const fit = tall
+    ? Math.max(fitWidth, Math.min(fitWidth * SIDE_OVERFLOW, minScale.narrow))
+    : Math.min(fitWidth, frame.height / viewBox.height);
+  return Math.max(minScale.wide, fit);
 };
 
-/* ---------- ホイールの回転を段階に直す ---------- */
+/* ---------- スライダー ---------- */
 
-export type WheelState = {
-  /** まだ 1 段階に満たない回転の量（px）。下向きが正 */
-  readonly travel: number;
-  readonly lastAt: number;
-  /** この時刻（ms）までの回転は無視する */
-  readonly lockedUntil: number;
-};
+/** スライダーの目盛り。倍率の対数にして、50%・100%・200% を左端・中央・右端に置く */
+export const zoomToSlider = (zoom: number): number => Math.log2(zoom);
 
-export const WHEEL_AT_REST: WheelState = { travel: 0, lastAt: 0, lockedUntil: 0 };
+const STOPS: readonly number[] = [ZOOM_MIN, ZOOM_DEFAULT, ZOOM_MAX].map(zoomToSlider);
+/** 丸からこの幅までは、丸の位置を選んだとみなす。画面では約 6 px */
+const SNAP = 0.09;
 
-/** 1 段階と数える回転の量。マウスのホイールは 1 目盛りで約 100、タッチパッドのピンチは細かい値が続けて届く */
-const STEP_TRAVEL = 40;
-/** 1 目盛りを細かく分けて送るホイールやピンチの続きで、一度に 2 段階動かないように待つ時間 */
-const LOCK_MS = 180;
-/** これより間が空いたら、別の操作とみなして数え直す */
-const IDLE_MS = 300;
+export const sliderToZoom = (position: number): number =>
+  clampZoom(2 ** (STOPS.find((stop) => Math.abs(stop - position) <= SNAP) ?? position));
 
-export const turnWheel = (
-  state: WheelState,
-  { delta, at }: { readonly delta: number; readonly at: number },
-): { readonly state: WheelState; readonly direction: ZoomDirection | null } => {
-  if (at < state.lockedUntil) return { state: { ...state, lastAt: at }, direction: null };
-  const continues = at - state.lastAt <= IDLE_MS && Math.sign(state.travel) !== -Math.sign(delta);
-  const travel = (continues ? state.travel : 0) + delta;
-  return Math.abs(travel) < STEP_TRAVEL
-    ? { state: { ...state, travel, lastAt: at }, direction: null }
-    : { state: { travel: 0, lastAt: at, lockedUntil: at + LOCK_MS }, direction: travel < 0 ? "in" : "out" };
-};
+/** 矢印キー 1 回で動かす目盛り。約 7% */
+const KEY_STEPS_PER_DOUBLE = 10;
+
+export const nudgeZoom = (zoom: number, direction: 1 | -1): number =>
+  clampZoom(2 ** ((Math.round(zoomToSlider(zoom) * KEY_STEPS_PER_DOUBLE) + direction) / KEY_STEPS_PER_DOUBLE));
+
+/* ---------- ピンチと Ctrl + スクロール ---------- */
+
+/** ブラウザーはピンチを、広げた比の対数の 100 倍の回転として伝える。同じ割合で戻すと指の動きにそろう */
+const PINCH_TRAVEL = 100;
+/** マウスのホイール 1 目盛り（100〜120 px）で 2 割ほど変わる */
+const SCROLL_TRAVEL = 500;
+/** ピンチの 1 回の知らせで動かす上限（px）。ホイールの大きな回転をピンチと取り違えても飛ばない */
+const PINCH_LIMIT = 20;
+
+/** delta は回転の量（px）で、上向き（拡大）が負 */
+export const turnZoom = (zoom: number, delta: number, gesture: "pinch" | "scroll"): number =>
+  clampZoom(
+    zoom *
+      Math.exp(gesture === "pinch" ? -clamp(delta, -PINCH_LIMIT, PINCH_LIMIT) / PINCH_TRAVEL : -delta / SCROLL_TRAVEL),
+  );

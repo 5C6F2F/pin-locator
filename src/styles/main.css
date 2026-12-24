@@ -223,6 +223,87 @@ input {
   outline-offset: 2px;
 }
 
+/* 図の大きさ。倍率の数字が、ほかの切り替えの見出しにあたる */
+.zoom-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zoom-rate {
+  min-width: 36px;
+  font-family: var(--font-tech);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink-2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom-slider {
+  --thumb: 16px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 150px;
+  height: 30px;
+  /* 丸の中心を、つまみの中心が止まる位置にそろえる */
+  padding: 0 calc((var(--thumb) - 10px) / 2);
+}
+
+.zoom-slider::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1px) calc(var(--thumb) / 2) auto;
+  height: 2px;
+  background: var(--rule);
+}
+
+/* 50%、100%、200% の丸 */
+.zoom-slider i {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.zoom-slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* つまみの指定は、ブラウザーごとに分けないと両方とも無効になる */
+.zoom-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.zoom-slider input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.zoom-slider input:focus-visible {
+  border-radius: var(--radius-s);
+}
+
 /* ---------- 全体の配置 ---------- */
 
 body {
@@ -255,31 +336,19 @@ body {
   padding: 12px 16px;
 }
 
-.board {
-  display: block;
-  width: 100%;
-  height: 100%;
-  /* --vb-w と --vb-h は図の大きさ（mm）。1 mm あたりの画素数に下限を設け、文字が読める大きさを保つ */
-  min-width: calc(var(--vb-w) * var(--scale-min) * 1px);
-  min-height: calc(var(--vb-h) * var(--scale-min) * 1px);
-  /* 小さい基板を大きな画面いっぱいに広げると、かえって見渡しにくい */
-  max-width: calc(var(--vb-w) * 12px);
-  max-height: calc(var(--vb-h) * 12px);
-  margin: auto;
-  user-select: none;
+/* 枠の幅に合わせる縦長の基板では、スクロールバーの有無で図の大きさが変わらないようにする */
+.stage.is-tall {
+  scrollbar-gutter: stable;
 }
 
-/* 全体より大きくするとき。--zoom-scale は 1 mm あたりの画素数で、src/domain/zoom.ts で決める */
-@media (min-width: 981px) {
-  .stage:is([data-zoom="wide"], [data-zoom="max"]) .board {
-    width: calc(var(--vb-w) * var(--zoom-scale) * 1px);
-    height: auto;
-    min-width: 0;
-    min-height: 0;
-    max-width: none;
-    max-height: none;
-    aspect-ratio: var(--vb-w) / var(--vb-h);
-  }
+/* --vb-w と --vb-h は図の大きさ（mm）、--zoom-scale は 1 mm あたりの画素数で、src/domain/zoom.ts で決める */
+.board {
+  display: block;
+  width: calc(var(--vb-w) * var(--zoom-scale) * 1px);
+  height: auto;
+  aspect-ratio: var(--vb-w) / var(--vb-h);
+  margin: auto;
+  user-select: none;
 }
 
 /* 枠の外に隠れたピンの案内。ピンのない基板の中央に重ねる */
@@ -318,81 +387,6 @@ body {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
-}
-
-/* 拡大率バー。図の大きさを変えている間だけ、ピンのない基板の中央に重ねる */
-.zoom-bar {
-  position: absolute;
-  bottom: 60px;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding: 6px 14px 6px 10px;
-  translate: -50% 0;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  background: var(--panel);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 180ms;
-}
-
-.zoom-bar:is(.is-shown, :hover, :has(:focus-visible)) {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.zoom-bar label {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 26px;
-  cursor: pointer;
-}
-
-/* 段階の点を結ぶ線 */
-.zoom-bar label + label::before {
-  content: "";
-  position: absolute;
-  top: 12px;
-  right: 50%;
-  width: 100%;
-  height: 2px;
-  background: var(--rule);
-}
-
-.zoom-bar input {
-  position: relative;
-  /* 次の段階から伸びる線より手前に出す */
-  z-index: 1;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  margin: 0;
-  border: 2px solid var(--ink-3);
-  border-radius: 50%;
-  background: var(--panel);
-  cursor: pointer;
-}
-
-.zoom-bar input:checked {
-  width: 18px;
-  height: 18px;
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.zoom-bar output {
-  min-width: 44px;
-  margin-left: 6px;
-  font-family: var(--font-tech);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
 /*
@@ -1465,7 +1459,7 @@ body {
   }
 
   .hidden-pins,
-  .zoom-bar,
+  .zoom-control,
   .is-wide-only {
     display: none;
   }
@@ -1479,12 +1473,6 @@ body {
   /* 文字が読める大きさを保ち、横にスクロールして見る */
   .board {
     width: max(100%, calc(var(--vb-w) * var(--scale-min-narrow) * 1px));
-    height: auto;
-    min-width: 0;
-    min-height: 0;
-    max-width: none;
-    max-height: none;
-    aspect-ratio: var(--vb-w) / var(--vb-h);
   }
 
   .detail-scroll {
@@ -1511,10 +1499,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zoom-bar {
-    transition: none;
-  }
-
   .tick.is-animated,
   .pin-site.is-flash .pin-halo {
     animation: none;

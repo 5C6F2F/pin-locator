@@ -1,8 +1,8 @@
-import { preference } from "./preference";
+import { choicePreference } from "./preference";
 import { onRadioChange, syncRadios } from "./radios";
 
 /** キーは public/theme-init.js と合わせる */
-const THEME = preference("配色", "nucleo-pin-locator:theme", ["system", "light", "dark"]);
+const THEME = choicePreference("配色", "nucleo-pin-locator:theme", ["system", "light", "dark"]);
 type ThemeChoice = ReturnType<typeof THEME.read>;
 
 const applyTheme = (choice: ThemeChoice): void => {

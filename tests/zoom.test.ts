@@ -1,20 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { WHEEL_AT_REST, shiftZoom, turnWheel, zoomScales, type ZoomDirection } from "../src/domain/zoom";
+import { baseScale, nudgeZoom, parseZoom, sliderToZoom, turnZoom, zoomToSlider } from "../src/domain/zoom";
 import { NUCLEO_32 } from "../src/layouts/nucleo32";
 import { NUCLEO_64 } from "../src/layouts/nucleo64";
 import { nucleo144 } from "../src/layouts/nucleo144";
 
 const NUCLEO_144 = nucleo144({ stlink: { cx: 29, cy: 13.4, size: 10, leads: 0 }, separationY: null });
 
-describe("図の大きさの段階", () => {
-  it("3 段階を 1 つずつ動き、端で止まる", () => {
-    expect(shiftZoom("whole", "in")).toBe("wide");
-    expect(shiftZoom("wide", "in")).toBe("max");
-    expect(shiftZoom("max", "in")).toBe("max");
-    expect(shiftZoom("max", "out")).toBe("wide");
-    expect(shiftZoom("whole", "out")).toBe("whole");
-  });
-
+describe("100% の大きさ", () => {
   // 幅は 2560、1920、1536、1366 px の画面で、右の欄と余白を除いた図の枠
   const frames = [
     { width: 1928, height: 1225 },
@@ -26,49 +18,77 @@ describe("図の大きさの段階", () => {
   it.each([
     ["Nucleo-32", NUCLEO_32],
     ["Nucleo-64", NUCLEO_64],
-    ["Nucleo-144", NUCLEO_144],
-  ] as const)("%s は、どの画面でも段階ごとにはっきり大きくなる", (_name, layout) => {
-    const ratios = frames.map((frame) => {
-      const { whole, wide, max } = zoomScales(layout, frame);
-      return [wide / whole, max / wide];
+  ] as const)("%s は、どの画面でも全体がほぼ枠に収まる", (_name, layout) => {
+    const overflow = frames.map((frame) => {
+      const scale = baseScale(layout, frame);
+      return Math.max((scale * layout.viewBox.width) / frame.width, (scale * layout.viewBox.height) / frame.height);
     });
-    expect(ratios.flat().filter((ratio) => ratio < 1.07)).toEqual([]);
+    expect(overflow.filter((ratio) => ratio > 1.01)).toEqual([]);
   });
 
-  it("Nucleo-144 の拡大は枠の幅に合わせ、横にはみ出すのは 8% ほどまで", () => {
-    const overflow = frames.map((frame) => (zoomScales(NUCLEO_144, frame).wide * NUCLEO_144.viewBox.width) / frame.width);
-    expect(overflow.filter((ratio) => ratio > 1.09)).toEqual([]);
+  it("Nucleo-144 は枠の幅に合わせ、横にはみ出すのは 8% ほどまで", () => {
+    const widths = frames.map((frame) => (baseScale(NUCLEO_144, frame) * NUCLEO_144.viewBox.width) / frame.width);
+    expect(widths.filter((ratio) => ratio < 0.98 || ratio > 1.09)).toEqual([]);
+  });
+
+  it("Nucleo-144 も、50% にすれば全体が枠に収まる", () => {
+    const heights = frames.map((frame) => (baseScale(NUCLEO_144, frame) * 0.5 * NUCLEO_144.viewBox.height) / frame.height);
+    expect(heights.filter((ratio) => ratio > 1)).toEqual([]);
   });
 });
 
-describe("Ctrl を押しながらのスクロール", () => {
-  /** [時刻, 回転の量] を順に送り、動いた向きを並べる */
-  const moves = (events: readonly (readonly [at: number, delta: number])[]): readonly ZoomDirection[] =>
-    events.reduce<{ readonly state: typeof WHEEL_AT_REST; readonly moved: readonly ZoomDirection[] }>(
-      ({ state, moved }, [at, delta]) => {
-        const next = turnWheel(state, { at, delta });
-        return { state: next.state, moved: next.direction === null ? moved : [...moved, next.direction] };
-      },
-      { state: WHEEL_AT_REST, moved: [] },
-    ).moved;
-
-  it("マウスのホイールは 1 目盛りで 1 段階。上に回すと拡大", () => {
-    expect(moves([[1000, -100]])).toEqual(["in"]);
-    expect(moves([[1000, 100]])).toEqual(["out"]);
-    expect(moves([[1000, -120], [1400, -120]])).toEqual(["in", "in"]);
+describe("スライダー", () => {
+  it("左端・中央・右端が 50%・100%・200%", () => {
+    expect([-1, 0, 1].map(sliderToZoom)).toEqual([0.5, 1, 2]);
+    expect([0.5, 1, 2].map(zoomToSlider)).toEqual([-1, 0, 1]);
   });
 
-  it("1 目盛りを細かく分けて送るホイールでも、1 段階だけ動く", () => {
-    expect(moves(Array.from({ length: 8 }, (_, i) => [1000 + i * 10, -15] as const))).toEqual(["in"]);
+  it("丸の近くは丸の値にそろい、離れると連続して変わる", () => {
+    expect([-0.93, -0.05, 0.08, 0.95].map(sliderToZoom)).toEqual([0.5, 1, 1, 2]);
+    expect(sliderToZoom(0.5)).toBeCloseTo(1.414, 3);
+    expect(sliderToZoom(0.51)).toBeGreaterThan(sliderToZoom(0.5));
   });
 
-  it("ピンチの小さな値は、たまってから 1 段階動く", () => {
-    expect(moves([[1000, -8], [1016, -8]])).toEqual([]);
-    expect(moves(Array.from({ length: 6 }, (_, i) => [1000 + i * 16, -8] as const))).toEqual(["in"]);
+  it("矢印キーで丸から離れられ、10 回で隣の丸にちょうど着き、端で止まる", () => {
+    const press = (zoom: number, direction: 1 | -1, times: number): number =>
+      Array.from({ length: times }).reduce<number>((current) => nudgeZoom(current, direction), zoom);
+    expect(press(1, 1, 1)).toBeCloseTo(1.072, 3);
+    expect(press(1, 1, 10)).toBe(2);
+    expect(press(1, -1, 10)).toBe(0.5);
+    expect(press(2, 1, 3)).toBe(2);
   });
 
-  it("間が空いたときや逆に回したときは、数え直す", () => {
-    expect(moves([[1000, -30], [2000, -30]])).toEqual([]);
-    expect(moves([[1000, -30], [1050, 30]])).toEqual([]);
+  it("保存した値は、範囲の中の数だけ使う", () => {
+    expect(["0.5", "1.25", "2"].map(parseZoom)).toEqual([0.5, 1.25, 2]);
+    expect(["", " ", "wide", "0.4", "2.1", "NaN", "Infinity"].map(parseZoom)).toEqual(Array(7).fill(null));
+  });
+});
+
+describe("ピンチと、Ctrl を押しながらのスクロール", () => {
+  const turn = (zoom: number, deltas: readonly number[], gesture: "pinch" | "scroll"): number =>
+    deltas.reduce((current, delta) => turnZoom(current, delta, gesture), zoom);
+
+  it("マウスのホイールは 1 目盛りで 2 割ほど変わる。上に回すと拡大", () => {
+    expect(turn(1, [-100], "scroll")).toBeCloseTo(1.221, 3);
+    expect(turn(1, [100], "scroll")).toBeCloseTo(0.819, 3);
+  });
+
+  it("1 目盛りを細かく分けて送るホイールでも、変わる量は同じ", () => {
+    expect(turn(1, Array(8).fill(-15), "scroll")).toBeCloseTo(turn(1, [-120], "scroll"), 10);
+  });
+
+  it("ピンチは、広げた比のとおりに変わる", () => {
+    const spread = Array.from({ length: 30 }, () => (-100 * Math.log(1.5)) / 30);
+    expect(turn(1, spread, "pinch")).toBeCloseTo(1.5, 10);
+  });
+
+  it("行って戻ると元の大きさに戻り、端で止まる", () => {
+    expect(turn(1, [-8, -8, 8, 8], "pinch")).toBeCloseTo(1, 10);
+    expect(turn(1, Array(20).fill(-100), "scroll")).toBe(2);
+    expect(turn(1, Array(20).fill(100), "scroll")).toBe(0.5);
+  });
+
+  it("大きな回転をピンチと取り違えても、一度に飛ばない", () => {
+    expect(turn(1, [-120], "pinch")).toBeCloseTo(1.221, 3);
   });
 });

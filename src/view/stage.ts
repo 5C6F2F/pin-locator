@@ -1,24 +1,26 @@
 import type { LocationKey } from "../data/board";
 import type { Location } from "../domain/locations";
 import { hiddenPlaces, middleOf, type VerticalRange } from "../domain/visibility";
-import { WHEEL_AT_REST, shiftZoom, turnWheel, zoomScales, type ZoomStep } from "../domain/zoom";
+import { ZOOM_DEFAULT, baseScale, parseZoom, turnZoom } from "../domain/zoom";
 import type { BoardLayout } from "../layouts/layout";
 import { byId, h, s } from "./dom";
 import { preference } from "./preference";
-import { createZoomBar } from "./zoom-bar";
+import { createZoomSlider } from "./zoom-slider";
 
 /** main.css の狭い画面の配置と合わせる */
 export const NARROW = window.matchMedia("(max-width: 980px)");
 export const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-/** 縦長の基板は最初から拡大し、ほかは全体を見せる。ちょうどよい大きさが違うので、別々に覚える */
-const ZOOM_TALL = preference<ZoomStep>("図の大きさ", "nucleo-pin-locator:zoom-tall", ["wide", "whole", "max"]);
-const ZOOM_SHORT = preference<ZoomStep>("図の大きさ", "nucleo-pin-locator:zoom", ["whole", "wide", "max"]);
+/** 縦長の基板とほかでは、100% で見える範囲もちょうどよい大きさも違うので、別々に覚える */
+const zoomPreference = (key: string) =>
+  preference({ label: "図の大きさ", key, fallback: ZOOM_DEFAULT, parse: parseZoom });
+const ZOOM_TALL = zoomPreference("nucleo-pin-locator:zoom-tall");
+const ZOOM_SHORT = zoomPreference("nucleo-pin-locator:zoom");
 
 /** 枠の端からこの長さ（px）より内側にあれば、見えているとみなす */
 const EDGE = 24;
-/** 横のはみ出しが枠のこの割合までなら、左右の余白とみなして中央にそろえる */
-const SLIGHT_OVERFLOW = 0.1;
+/** 大きさを変える操作が止まってから、続きの操作とみなさなくなるまでの時間（ms） */
+const ZOOM_IDLE = 300;
 /** WheelEvent の deltaMode が行やページのときの、1 単位あたりの量（px） */
 const WHEEL_UNIT: Readonly<Record<number, number>> = { [WheelEvent.DOM_DELTA_LINE]: 16, [WheelEvent.DOM_DELTA_PAGE]: 800 };
 /** 図の見出しの分、ピンの範囲の中央を上にずらす量（mm） */
@@ -51,7 +53,11 @@ export const createStage = ({ layout, locations }: StageOptions): Stage => {
   const behavior = (): ScrollBehavior => (REDUCED_MOTION.matches ? "auto" : "smooth");
   let emphasized: readonly Location[] = [];
   let zoom = savedZoom.read();
-  let wheel = WHEEL_AT_REST;
+  /** 大きさを変える間、画面の at に留めておく図の点 spot（mm）。続けて動かしてもずれがたまらないように覚えておく */
+  let grip: { readonly at: Point; readonly spot: Point } | null = null;
+  let zoomTimer = 0;
+  /** Ctrl キーが実際に押されているか。ピンチは、キーを押していないのに ctrlKey が付いたホイールとして届く */
+  let isCtrlHeld = false;
 
   /* ---------- 位置の計算 ---------- */
 
@@ -99,19 +105,13 @@ export const createStage = ({ layout, locations }: StageOptions): Stage => {
     stage.scrollBy({ left: x, top: offset.y, behavior: behavior() });
   };
 
-  const isZoomed = (): boolean => !NARROW.matches && zoom !== "whole";
-
   const centerSideways = (): void => {
-    if (isZoomed()) stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
-  };
-
-  const settleSideways = (): void => {
-    if (stage.scrollWidth <= stage.clientWidth * (1 + SLIGHT_OVERFLOW)) centerSideways();
+    if (!NARROW.matches) stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
   };
 
   const showPinRows = (): void => {
     const range = visibleRange();
-    if (!isZoomed() || range === null) return;
+    if (NARROW.matches || range === null) return;
     const middle = middleOf(locations) - HEADING_ROOM;
     const scale = stage.clientHeight / (range.bottom - range.top);
     stage.scrollTop += (middle - (range.top + range.bottom) / 2) * scale;
@@ -154,66 +154,82 @@ export const createStage = ({ layout, locations }: StageOptions): Stage => {
 
   const applyZoom = (): void => {
     const style = window.getComputedStyle(stage);
-    const scales = zoomScales(layout, {
-      width: stage.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight),
-      height: stage.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom),
+    const base = baseScale(layout, {
+      // 拡大してスクロールバーが出ても 100% の大きさが変わらないように、縦長でなければ外側の枠で測る
+      width: (layout.tall ? stage : frame).clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight),
+      height: frame.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom),
     });
-    stage.dataset["zoom"] = zoom;
-    stage.style.setProperty("--zoom-scale", String(scales[zoom]));
-    bar.update(zoom, scales[zoom] / scales.whole);
+    stage.style.setProperty("--zoom-scale", String(base * zoom));
+    showZoom(zoom);
   };
 
-  /** anchor（画面の座標）にある図の点を、大きさを変えても同じ場所に保つ */
-  const zoomTo = (next: ZoomStep, anchor: Point): void => {
-    bar.flash();
-    if (next === zoom) return;
-    const before = boardMatrix();
+  const spotAt = (at: Point): Point | null => {
+    const matrix = boardMatrix();
+    return matrix === null ? null : { x: (at.x - matrix.e) / matrix.a, y: (at.y - matrix.f) / matrix.d };
+  };
+
+  /** at（画面の座標）にある図の点を、大きさを変えても同じ場所に保つ */
+  const zoomTo = (next: number, at: Point): void => {
+    if (grip === null || grip.at.x !== at.x || grip.at.y !== at.y) {
+      const spot = spotAt(at);
+      grip = spot === null ? null : { at, spot };
+    }
     zoom = next;
     applyZoom();
-    savedZoom.save(next);
-    const after = boardMatrix();
-    if (before !== null && after !== null) {
+    const matrix = boardMatrix();
+    if (grip !== null && matrix !== null) {
       stage.scrollBy({
-        left: after.e + ((anchor.x - before.e) / before.a) * after.a - anchor.x,
-        top: after.f + ((anchor.y - before.f) / before.d) * after.d - anchor.y,
+        left: matrix.e + grip.spot.x * matrix.a - at.x,
+        top: matrix.f + grip.spot.y * matrix.d - at.y,
         behavior: "instant",
       });
     }
-    settleSideways();
     updateHints();
+    window.clearTimeout(zoomTimer);
+    zoomTimer = window.setTimeout(() => {
+      grip = null;
+      savedZoom.save(zoom);
+    }, ZOOM_IDLE);
   };
 
-  const bar = createZoomBar((value) => {
-    const next = savedZoom.parse(value);
+  const showZoom = createZoomSlider((next) => {
     const box = stage.getBoundingClientRect();
-    if (next !== null) zoomTo(next, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    zoomTo(next, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
   });
 
-  /** 図の上で Ctrl（Mac では Command も）を押しながら回したときだけ、ブラウザーの拡大の代わりに図を拡大する */
+  /** 図の上でピンチしたときと、Ctrl（Mac では Command も）を押しながら回したときは、ブラウザーの代わりに図を拡大する */
   const onWheel = (event: WheelEvent): void => {
-    if (NARROW.matches || !(event.ctrlKey || event.metaKey)) return;
+    if (NARROW.matches || !(event.ctrlKey || event.metaKey)) {
+      grip = null;
+      return;
+    }
     event.preventDefault();
-    const turned = turnWheel(wheel, { delta: event.deltaY * (WHEEL_UNIT[event.deltaMode] ?? 1), at: event.timeStamp });
-    wheel = turned.state;
-    if (turned.direction !== null) zoomTo(shiftZoom(zoom, turned.direction), { x: event.clientX, y: event.clientY });
+    const gesture = event.ctrlKey && !isCtrlHeld ? "pinch" : "scroll";
+    zoomTo(turnZoom(zoom, event.deltaY * (WHEEL_UNIT[event.deltaMode] ?? 1), gesture), { x: event.clientX, y: event.clientY });
+  };
+
+  const trackCtrl = (event: KeyboardEvent): void => {
+    isCtrlHeld = event.ctrlKey;
   };
 
   /* ---------- 準備 ---------- */
 
+  stage.classList.toggle("is-tall", layout.tall);
   applyZoom();
   frame.addEventListener("wheel", onWheel, { passive: false });
+  window.addEventListener("keydown", trackCtrl);
+  window.addEventListener("keyup", trackCtrl);
+  window.addEventListener("blur", () => {
+    isCtrlHeld = false;
+  });
   hints.above.addEventListener("click", () => showHidden("above"));
   hints.below.addEventListener("click", () => showHidden("below"));
   stage.addEventListener("scroll", updateHints, { passive: true });
-  let windowWidth = window.innerWidth;
   new ResizeObserver(() => {
     applyZoom();
-    // 拡大してスクロールバーが出ただけのときは、見ている場所を動かさない
-    if (window.innerWidth === windowWidth) settleSideways();
-    else centerSideways();
-    windowWidth = window.innerWidth;
+    centerSideways();
     updateHints();
-  }).observe(stage);
+  }).observe(frame);
 
   return {
     draw: (svg, next) => {

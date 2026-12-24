@@ -12,6 +12,14 @@
         </h1>
       </div>
       <div class="controls">
+        <!-- 目盛りは倍率の対数。左端が 50%、中央が 100%、右端が 200%（src/domain/zoom.ts） -->
+        <div class="zoom-control">
+          <span class="zoom-rate" id="zoom-rate" aria-hidden="true"></span>
+          <span class="zoom-slider">
+            <i></i><i></i><i></i>
+            <input type="range" id="zoom" min="-1" max="1" step="any" value="0" aria-label="図の大きさ" />
+          </span>
+        </div>
         <fieldset class="segmented" id="face-control">
           <legend>見る面</legend>
           <label><input type="radio" name="face" value="top" checked /><span>表面</span></label>
@@ -31,14 +39,6 @@
         <section class="stage" id="stage" aria-label="基板の図（上が USB コネクタ側）"></section>
         <button type="button" class="hidden-pins is-above" id="hidden-above" hidden></button>
         <button type="button" class="hidden-pins is-below" id="hidden-below" hidden></button>
-        <!-- 図の上で Ctrl を押しながらスクロールしたときだけ見せる。キーボードでは Tab で出せる -->
-        <fieldset class="zoom-bar" id="zoom-bar">
-          <legend class="visually-hidden">図の大きさ</legend>
-          <label><input type="radio" name="zoom" value="whole" /><span class="visually-hidden">全体</span></label>
-          <label><input type="radio" name="zoom" value="wide" /><span class="visually-hidden">拡大</span></label>
-          <label><input type="radio" name="zoom" value="max" /><span class="visually-hidden">最大</span></label>
-          <output id="zoom-rate"></output>
-        </fieldset>
       </div>
 
       <aside class="panel">

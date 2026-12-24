@@ -551,7 +551,6 @@ export const renderBoard = (view: BoardView): SVGSVGElement => {
       "--vb-w": viewBox.width,
       "--vb-h": viewBox.height,
       "--name-size": `${layout.nameFont}px`,
-      "--scale-min": layout.minScale.wide,
       "--scale-min-narrow": layout.minScale.narrow,
     },
     s("g", { class: "layer-board" }, boardBase(view), connectors(view)),

@@ -159,7 +159,7 @@ export const startApp = (board: BoardDefinition): void => {
   });
   document.addEventListener("keydown", (event) => {
     const active = document.activeElement;
-    const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
+    const typing = active?.matches('textarea, input:not([type="radio"], [type="range"])') ?? false;
     if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
       input.focus();
